@@ -60,6 +60,14 @@ td{padding:8px 4px;border-top:1px solid #eee}
 .foot{position:fixed;bottom:0;left:0;right:0;height:58px;background:var(--g);color:var(--gold);font-size:12px;display:flex;align-items:center;padding:0 14px;z-index:7}button,input,select,table,td,th{font-family:inherit}.rt{font-family:'Amiri','Tajawal',serif;font-weight:700}</style></head><body>
 <div id="app"></div>
 <script>
+if(window.Android){
+Object.defineProperty(navigator,'canShare',{value:d=>!!(d&&d.files&&d.files.length),configurable:true});
+Object.defineProperty(navigator,'share',{value:d=>new Promise((res,rej)=>{const f=d.files&&d.files[0];if(!f){rej(new Error('x'));return}const r=new FileReader();r.onload=()=>{Android.shareFile(f.name,f.type||'application/octet-stream',String(r.result).split(',')[1]);res()};r.onerror=()=>rej(new Error('x'));r.readAsDataURL(f)}),configurable:true});
+Object.defineProperty(navigator,'contacts',{value:{select:()=>new Promise(res=>{window._cpDone=(n,t)=>{window._cpDone=null;res(t?[{name:[n],tel:[t]}]:[])};Android.pickContact()})},configurable:true});
+window.ContactsManager=window.ContactsManager||function(){};
+}
+</script>
+<script>
 "use strict";
 const toNum=v=>{const t=String(v==null?'':v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,،]/g,'.').replace(/[^0-9.\-]/g,'');const i=t.indexOf('.');const u=i<0?t:t.slice(0,i+1)+t.slice(i+1).replace(/\./g,'');return u===''||u==='.'?NaN:Number(u)};
 const toInt=v=>{const n=toNum(v);return isNaN(n)?NaN:Math.round(n)};
