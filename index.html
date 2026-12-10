@@ -526,5 +526,7 @@ function lockScreen(){const l=document.createElement('div');l.className='lock';l
   const t=async()=>{if(await hash(l.querySelector('#lp').value)===S.pin)l.remove();else{l.querySelector('#lp').value='';toast('رمز غلط')}};l.querySelector('#lb').onclick=t;l.querySelector('#lp').addEventListener('keydown',e=>{if(e.key==='Enter')t()})}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/*PRELOAD*/const PRE_VER=1,PRELOAD=['عبد الله لمزوق','وليد'];
+(function(){if((S.pseed||0)>=PRE_VER)return;PRELOAD.forEach(n=>{if(!S.pick.some(p=>p.name===n))S.pick.push({id:uid(),name:n,t:'c',rate:S.pcrate||35})});S.pseed=PRE_VER;save()})();
 render();if(S.pin)lockScreen();
 </script></body></html>
