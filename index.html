@@ -106,13 +106,15 @@ function render(){
   else if(view==='hpick'&&PK(hpk)){title=esc(PK(hpk).name);back='<button onclick="go(\'harv\')" aria-label="رجوع">→</button>';body=pickView()}
   else if(view==='hsum'){title='ملخص الجني';back='<button onclick="go(\'harv\')" aria-label="رجوع">→</button>';body=hsumView()}
   else if(view==='hteam'&&PT(htk)){title='فريق: '+esc(PT(htk).name);back='<button onclick="go(\'harv\')" aria-label="رجوع">→</button>';body=teamView()}
+  else if(view==='dwork'){title='خدامة بالنهار';body=dworkView()}
+  else if(view==='dwp'&&PK(dwk)){title=esc(PK(dwk).name);back='<button onclick="go(\'dwork\')" aria-label="رجوع">→</button>';body=dwpView()}
   else if(view==='month')body=monthView()+pressMonthCard()+sumCard();
   else if(view==='settings')body=settingsView();
   else{view='workers';body=workersView()}
-  const tab=(v,i,t)=>`<button class="${(view===v||(v==='workers'&&view==='worker')||(v==='custs'&&(view==='cust'||view==='summary'||view==='board'))||(v==='harv'&&(view==='harv'||view==='hpick'||view==='hsum'||view==='hteam')))?'on':''}" onclick="go('${v}')"><span>${i}</span>${t}</button>`;
+  const tab=(v,i,t)=>`<button class="${(view===v||(v==='workers'&&view==='worker')||(v==='custs'&&(view==='cust'||view==='summary'||view==='board'))||(v==='harv'&&(view==='harv'||view==='hpick'||view==='hsum'||view==='hteam'))||(v==='dwork'&&(view==='dwork'||view==='dwp')))?'on':''}" onclick="go('${v}')"><span>${i}</span>${t}</button>`;
   a.innerHTML=`<header>${back}${back?'':'<img src="logo.png" alt="">'}<h1>${title}<small>معصرة لمزوق العصرية للزيتون</small></h1></header><main>${body}</main>
-  ${view==='workers'?'<button class="fab" onclick="editWorker()" aria-label="إضافة عامل">+</button>':''}${view==='custs'?'<button class="fab" onclick="editCust()" aria-label="إضافة زبون">+</button>':''}${view==='harv'?'<button class="fab" onclick="editPick()" aria-label="إضافة جامع">+</button>':''}
-  <nav>${tab('workers','👷','العمال')}${tab('harv','🧺','الجني')}${tab('custs','🫒','الزبناء')}${tab('month','📊','الشهر')}${tab('settings','⚙️','الإعدادات')}</nav><div class="foot">معصرة لمزوق العصرية للزيتون</div>`;
+  ${view==='workers'?'<button class="fab" onclick="editWorker()" aria-label="إضافة عامل">+</button>':''}${view==='custs'?'<button class="fab" onclick="editCust()" aria-label="إضافة زبون">+</button>':''}${view==='harv'?'<button class="fab" onclick="editPick()" aria-label="إضافة جامع">+</button>':''}${view==='dwork'?'<button class="fab" onclick="newDayWorker()" aria-label="إضافة خدام بالنهار">+</button>':''}
+  <nav>${tab('workers','👷','العمال')}${tab('harv','🧺','الجني')}${tab('dwork','☀️','بالنهار')}${tab('custs','🫒','الزبناء')}${tab('month','📊','الشهر')}${tab('settings','⚙️','الإعدادات')}</nav><div class="foot">معصرة لمزوق العصرية للزيتون</div>`;
 }
 function go(v,id){view=v;if(id)wid=id;render();scrollTo(0,0)}
 function workersView(){
@@ -422,7 +424,7 @@ function pBal(p){return pEarn(p)-pPaid(p.id)}
 function dAdd(date,n){const a=date.split('-').map(Number);const t=new Date(a[0],a[1]-1,a[2]+n);return dk(t.getFullYear(),t.getMonth(),t.getDate())}
 function hseasons(){const a=new Set(Object.keys(S.pdays).map(seasonOf));a.add(curSeason());return[...a].sort().reverse()}
 const memNames=t=>(t.mem||[]).map(id=>(PK(id)||{name:'?'}).name).join(' + ');
-let hd=today(),hpk=null,htk=null;
+let hd=today(),hpk=null,htk=null,dwk=null;
 function goH(id){view='hpick';hpk=id;render();scrollTo(0,0)}
 function goT(id){view='hteam';htk=id;render();scrollTo(0,0)}
 function setDay(key,n){n=Math.max(0,Math.round((+n||0)*2)/2);const d=S.pdays[hd]=S.pdays[hd]||{};if(n>0)d[key]=n;else delete d[key];if(!Object.keys(d).length)delete S.pdays[hd];S.papprox=S.papprox||{};delete S.papprox[hd+'|'+key];save();render()}
@@ -432,11 +434,12 @@ function stepDay(key,k){const cur=dayV(key,hd);const isTeam=String(key).charAt(0
 function delPDay(key,date){if(!confirm('تحذف هاد النهار؟'))return;const d=S.pdays[date]||{};delete d[key];if(!Object.keys(d).length)delete S.pdays[date];save();render()}
 const stepper=(key,v)=>`<div class="row" style="gap:6px;justify-content:flex-start;flex-wrap:nowrap"><button class="btn" style="padding:2px 18px;font-size:24px;line-height:1.2;flex:0 0 auto" onclick="stepDay('${key}',1)">+</button><input type="text" inputmode="decimal" autocomplete="off" style="width:84px;text-align:center;font-size:22px;font-weight:700;margin:0;flex:0 0 auto" value="${v||''}" placeholder="0" onchange="setDay('${key}',toHalf(this.value)||0)"><button class="btn alt" style="padding:2px 18px;font-size:24px;line-height:1.2;flex:0 0 auto" onclick="stepDay('${key}',-1)">−</button><button class="btn alt" style="padding:2px 12px;font-size:15px;line-height:1.6;flex:0 0 auto;white-space:nowrap" onclick="stepDay('${key}',0.5)">+½</button></div>`;
 function harvView(){
-  const day=S.pdays[hd]||{},teams=S.pteams||[],solo=S.pick.filter(p=>!teamOf(p.id));
+  const day=S.pdays[hd]||{},teams=S.pteams||[],solo=S.pick.filter(p=>!teamOf(p.id)&&ptype(p)!=='d');
   let crates=0,worked=0;
   teams.forEach(t=>{const v=+day['T'+t.id]||0;crates+=v;if(v>0)worked+=(t.mem||[]).length});
   solo.forEach(p=>{const v=+day[p.id]||0;if(ptype(p)==='c')crates+=v;if(v>0)worked++});
-  const due=S.pick.reduce((s,p)=>s+pBal(p),0);
+  const due=S.pick.filter(p=>ptype(p)!=='d').reduce((s,p)=>s+pBal(p),0);
+  const dwToday=S.pick.filter(p=>ptype(p)==='d'&&+((S.pdays[hd]||{})[p.id]>0)).reduce((s,p)=>s+(p.rate||0),0);
   const nav=`<div class="mn"><button onclick="hd=dAdd(hd,-1);render()">›</button><b>${dmy(hd)}</b><button onclick="hd=dAdd(hd,1);render()">‹</button></div>${hd!==today()?`<button class="btn alt wide" style="margin-bottom:10px" onclick="hd=today();render()">رجع لليوم</button>`:''}`;
   const tRows=teams.map(t=>{const v=+day['T'+t.id]||0,ap=(S.papprox||{})[hd+'|T'+t.id];
     return `<div class="card" style="border:2px solid var(--g)"><div class="row"><b onclick="goT('${t.id}')" style="font-size:19px">👥 ${esc(t.name)}</b><span class="mut">${fmt(t.rate||0)} د/صندوق</span></div><div class="mut" style="font-size:13px">${esc(memNames(t))}${ap?' · تقريبا':''}</div><div class="row" style="margin-top:8px">${stepper('T'+t.id,v)}</div></div>`}).join('');
@@ -444,10 +447,10 @@ function harvView(){
     const ctl=ptype(p)==='c'?stepper(p.id,v):`<button class="btn ${v?'':'alt'}" style="padding:10px 18px;min-width:150px" onclick="stepDay('${p.id}',1)">${v?'✓ خدم':'ما خدمش'}</button>`;
     return `<div class="card"><div class="row"><b onclick="goH('${p.id}')" style="font-size:19px">${esc(p.name)}</b><span class="mut">${fmt(p.rate||0)} د/${pUnit(p)}</span></div>${p.tag?`<div class="mut" style="font-size:12px;margin-top:2px">🏷️ ${esc(p.tag)}</div>`:''}<div class="row" style="margin-top:8px">${ctl}</div></div>`}).join('');
   return `${nav}
-  <div class="card" style="background:var(--g);color:#fff"><div class="row"><div><div class="mut" style="color:#d9d4c0">صناديق هاد النهار</div><div class="big" style="color:var(--gold)">${fmt(crates)}</div></div><div style="text-align:left"><div class="mut" style="color:#d9d4c0">جامعين خدمو</div><div class="big" style="color:var(--gold)">${worked}</div></div></div><div style="color:#d9d4c0;margin-top:6px">الباقي ليهم كامل: ${fmt(due)} د (${fmt(due*20)} ريال)</div></div>
+  <div class="card" style="background:var(--g);color:#fff"><div class="row"><div><div class="mut" style="color:#d9d4c0">صناديق هاد النهار</div><div class="big" style="color:var(--gold)">${fmt(crates)}</div></div><div style="text-align:left"><div class="mut" style="color:#d9d4c0">جامعين خدمو</div><div class="big" style="color:var(--gold)">${worked}</div></div></div><div style="color:#d9d4c0;margin-top:6px">الباقي لجامعي الصناديق: ${fmt(due)} د (${fmt(due*20)} ريال)</div>${dwToday?`<div style="color:#d9d4c0;margin-top:2px">☀️ خدامة بالنهار اليوم: ${fmt(dwToday)} د (${fmt(dwToday*20)} ريال)</div>`:''}</div>
   ${teams.length||solo.length?tRows+rows:`<div class="card" style="text-align:center"><p>ما كاين حتى جامع بعد.</p><button class="btn" onclick="editPick()">+ إضافة جامع</button></div>`}
   <div class="btns"><button class="btn alt" onclick="go('hsum')">📊 ملخص الجني</button><button class="btn" onclick="editPick()">+ جامع جديد</button></div>
-  <button class="btn alt wide" style="margin-top:8px" onclick="editTeam()">+ فريق / جماعة (صناديق مشتركة)</button>`;
+  <div class="btns" style="margin-top:8px"><button class="btn alt" onclick="editTeam()">+ فريق / جماعة</button><button class="btn alt" onclick="go('dwork')">☀️ خدامة بالنهار</button></div>`;
 }
 function pickView(){
   const p=PK(hpk);if(!p)return harvView();
@@ -485,8 +488,8 @@ function teamView(){
   ${(t.mem||[]).map(id=>{const p=PK(id);if(!p)return'';const bal=pBal(p);return`<div class="li" onclick="goH('${id}')"><div><b>${esc(p.name)}</b><div class="mut">حصتو ${fmt(share)} د · الباقي ليه ${fmt(bal)} د</div></div><span>‹</span></div>`}).join('')}</div>
   <button class="btn wide" onclick="shareTeam('${t.id}')">إرسال بالواتساب</button>`;
 }
-function editPick(id){
-  const p=id?PK(id):{name:'',t:'c',rate:''};
+function editPick(id,defType){
+  const p=id?PK(id):{name:'',t:defType||'c',rate:''};
   const t=id?teamOf(id):null;
   const m=modal(`<h3>${id?'تعديل جامع':'جامع جديد'}</h3><label>الاسم</label><input id="kn" value="${esc(p.name)}">
   ${t?`<div class="mut" style="margin-bottom:10px">هاد الجامع فالفريق «${esc(t.name)}»: الصناديق كتسجل للفريق كامل.</div>`:`<label>كيفاش كيتخلص</label><select id="kt"><option value="c" ${ptype(p)==='c'?'selected':''}>بالصندوق (كل صندوق بثمنو)</option><option value="d" ${ptype(p)==='d'?'selected':''}>باليوم (أجرة يومية)</option></select>
@@ -543,7 +546,7 @@ function sharePick(pid){const p=PK(pid);if(!p)return;const cr=pCrates(p.id),te=p
 function shareTeam(tid){const t=PT(tid);if(!t)return;const cr=tCrates(t.id),e=tEarn(t),n=(t.mem||[]).length,share=n?e/n:0;
   wa(`جني الزيتون - معصرة لمزوق العصرية للزيتون\nالفريق: ${t.name}\nالأعضاء: ${memNames(t)}\nالصناديق: ${fmt(cr)}\nثمن الصندوق: ${fmt(t.rate||0)} د (${fmt((t.rate||0)*20)} ريال)\nالمجموع: ${fmt(e)} د (${fmt(e*20)} ريال)\nحصة كل واحد: ${fmt(share)} د (${fmt(share*20)} ريال)`)}
 function shareHsum(){const se=window._hs||curSeason(),f=se==='all'?'':se;
-  const rows=S.pick.map(p=>({p,e:pEarn(p,f),paid:pPaid(p.id,f)}));
+  const rows=S.pick.filter(p=>ptype(p)!=='d').map(p=>({p,e:pEarn(p,f),paid:pPaid(p.id,f)}));
   const teams=(S.pteams||[]).map(t=>({t,cr:tCrates(t.id,f),e:tEarn(t,f)}));
   let t=`جني الزيتون - معصرة لمزوق العصرية للزيتون\n${se==='all'?'كل المواسم':'موسم '+se}\n`;
   const cr=rows.reduce((s,r)=>s+pCrates(r.p.id,f),0)+teams.reduce((s,r)=>s+r.cr,0);
@@ -551,19 +554,25 @@ function shareHsum(){const se=window._hs||curSeason(),f=se==='all'?'':se;
   teams.forEach(r=>{t+=`\n👥 ${r.t.name} (${memNames(r.t)}): ${fmt(r.cr)} صندوق × ${fmt(r.t.rate||0)} = ${fmt(r.e)} د (${fmt(r.e*20)} ريال)`});
   let te=0,tp=0;
   rows.forEach(r=>{te+=r.e;tp+=r.paid;t+=`\n${r.p.name}: ${fmt(r.e)} د (${fmt(r.e*20)} ريال)`+(r.paid?` | دفع ${fmt(r.paid)} د`:'')+` | الباقي ${fmt(r.e-r.paid)} د (${fmt((r.e-r.paid)*20)} ريال)`});
+  const dwl=dayPicks();
+  if(dwl.length){t+=`\n\n☀️ خدامة بالنهار:`;let de=0,dp=0;
+    dwl.forEach(p=>{const ow=dOwed(p,f),pd=pPaid(p.id,f);de+=ow;dp+=pd;
+      t+=`\n${p.name}: ${fmt(dDays(p,f))} نهار × ${fmt(dWage(p))} = ${fmt(ow)} د (${fmt(ow*20)} ريال)`+(pd?` | دفع ${fmt(pd)} د`:'')+` | الباقي ${fmt(ow-pd)} د (${fmt((ow-pd)*20)} ريال)`});
+    t+=`\nمجموع خدامة بالنهار: ${fmt(de)} د (${fmt(de*20)} ريال) | الباقي ${fmt(de-dp)} د (${fmt((de-dp)*20)} ريال)`}
   t+=`\n\nالمستحق كامل: ${fmt(te)} د (${fmt(te*20)} ريال)\nالمدفوع: ${fmt(tp)} د (${fmt(tp*20)} ريال)\nالباقي: ${fmt(te-tp)} د (${fmt((te-tp)*20)} ريال)`;wa(t)}
 function hsumView(){
   const se=window._hs||curSeason(),f=se==='all'?'':se;
-  const rows=S.pick.map(p=>({p,cr:pCrates(p.id,f),te:pTeamEarn(p.id,f),e:pEarn(p,f),paid:pPaid(p.id,f)})).sort((a,b)=>b.e-a.e);
+  const rows=S.pick.filter(p=>ptype(p)!=='d').map(p=>({p,cr:pCrates(p.id,f),te:pTeamEarn(p.id,f),e:pEarn(p,f),paid:pPaid(p.id,f)})).sort((a,b)=>b.e-a.e);
+  const dw=dayPicks(),dwDays=dw.reduce((s,p)=>s+dDays(p,f),0),dwOwed=dw.reduce((s,p)=>s+dOwed(p,f),0),dwPaid=dw.reduce((s,p)=>s+pPaid(p.id,f),0);
   const teams=(S.pteams||[]).map(t=>({t,cr:tCrates(t.id,f),e:tEarn(t,f)}));
   const cr=rows.reduce((s,r)=>s+r.cr,0)+teams.reduce((s,r)=>s+r.cr,0);
-  const dys=rows.filter(r=>ptype(r.p)==='d').reduce((s,r)=>s+r.cr,0);
   const e=rows.reduce((s,r)=>s+r.e,0),paid=rows.reduce((s,r)=>s+r.paid,0);
   const chips=['all',...hseasons()].map(x=>`<button class="btn ${x===se?'':'alt'}" style="padding:8px 12px;font-size:15px;white-space:nowrap" onclick="window._hs='${x}';render()">${x==='all'?'الكل':'موسم '+x}</button>`).join('');
   return `<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:4px">${chips}</div>
-  <div class="card" style="background:var(--g);color:#fff;text-align:center"><div style="color:#d9d4c0">صناديق الجني ${se==='all'?'(كل المواسم)':'(موسم '+se+')'}</div><div class="big" style="color:var(--gold);font-size:38px">${fmt(cr)}</div>${dys?`<div style="color:#d9d4c0">+ ${fmt(dys)} يوم خدمة</div>`:''}</div>
+  <div class="card" style="background:var(--g);color:#fff;text-align:center"><div style="color:#d9d4c0">صناديق الجني ${se==='all'?'(كل المواسم)':'(موسم '+se+')'}</div><div class="big" style="color:var(--gold);font-size:38px">${fmt(cr)}</div>${dwDays?`<div style="color:#d9d4c0">+ ${fmt(dwDays)} يوم خدمة (خدامة بالنهار)</div>`:''}</div>
   <div class="card"><table class="sum"><tr><td>عدد الجامعين</td><td><b>${rows.length}</b></td></tr><tr><td>عدد الفرق</td><td><b>${teams.length}</b></td></tr><tr><td>المستحق ليهم</td><td><b>${M(e)}</b></td></tr><tr><td>المدفوع</td><td><b class="pos">${M(paid)}</b></td></tr><tr class="tot"><td>الباقي ليهم</td><td class="neg">${fmt(e-paid)} د<div class="mut" style="font-size:14px;font-weight:400">${fmt((e-paid)*20)} ريال</div></td></tr></table></div>
   ${teams.length?`<div class="card"><b>الفرق</b><table style="margin-top:6px"><tr><th>الفريق</th><th>صناديق</th><th>المجموع</th></tr>${teams.map(r=>`<tr onclick="goT('${r.t.id}')"><td>👥 ${esc(r.t.name)}<div class="mut" style="font-size:12px">${esc(memNames(r.t))}</div></td><td>${fmt(r.cr)}</td><td>${fmt(r.e)}<div class="mut" style="font-size:12px">${fmt(r.e*20)} ريال</div></td></tr>`).join('')}</table></div>`:''}
+  ${dw.length?`<div class="card"><b>☀️ خدامة بالنهار</b><table style="margin-top:6px"><tr><th>الخدام</th><th>أيام</th><th>المستحق</th></tr>${dw.map(p=>`<tr onclick="goW('${p.id}')"><td>${esc(p.name)}<div class="mut" style="font-size:12px">${dWage(p)?fmt(dWage(p))+' د/نهار':'الأجرة ما محددة'}</div></td><td>${fmt(dDays(p,f))}</td><td>${fmt(dOwed(p,f))}<div class="mut" style="font-size:12px">${fmt(dOwed(p,f)*20)} ريال</div></td></tr>`).join('')}<tr class="tot"><td>المجموع</td><td>${fmt(dwDays)}</td><td>${fmt(dwOwed)}<div class="mut" style="font-size:12px">${fmt(dwOwed*20)} ريال</div></td></tr><tr><td>المدفوع ليهم</td><td colspan="2"><b class="pos">${M(dwPaid)}</b></td></tr><tr><td>الباقي ليهم</td><td colspan="2"><b class="neg">${M(dwOwed-dwPaid)}</b></td></tr></table></div>`:''}
   ${rows.length?`<div class="card"><b>حسب الجامع</b><table style="margin-top:6px"><tr><th>الجامع</th><th>لوحدو</th><th>المستحق</th><th>الباقي</th></tr>${rows.map(r=>`<tr onclick="goH('${r.p.id}')"><td>${esc(r.p.name)}${r.te?`<div class="mut" style="font-size:12px">+ فريق</div>`:''}${r.p.tag?`<div class="mut" style="font-size:12px">🏷️ ${esc(r.p.tag)}</div>`:''}</td><td>${r.cr?fmt(r.cr)+' '+pUnit(r.p):'—'}</td><td>${fmt(r.e)}<div class="mut" style="font-size:12px">${fmt(r.e*20)} ريال</div></td><td class="${r.e-r.paid?'neg':''}">${fmt(r.e-r.paid)}<div class="mut" style="font-size:12px">${fmt((r.e-r.paid)*20)} ريال</div></td></tr>`).join('')}<tr class="tot"><td>المجموع</td><td>${fmt(cr)} صندوق</td><td>${fmt(e)}<div class="mut" style="font-size:12px">${fmt(e*20)} ريال</div></td><td>${fmt(e-paid)}<div class="mut" style="font-size:12px">${fmt((e-paid)*20)} ريال</div></td></tr></table></div>`:''}
   <button class="btn wide" onclick="shareHsum()">إرسال ملخص الجني بالواتساب</button>`;
 }
@@ -576,6 +585,59 @@ function harvMonthCard(){
   if(!cr&&!days&&!pay)return '';
   return `<div class="card"><b>🧺 جني الزيتون (هاد الشهر)</b><table class="sum" style="margin-top:6px">${cr?`<tr><td>مجموع الصناديق</td><td><b>${fmt(cr)}</b></td></tr>`:''}${days?`<tr><td>أيام خدمة</td><td><b>${fmt(days)}</b></td></tr>`:''}<tr><td>المستحق ديال الجامعين</td><td><b>${M(am)}</b></td></tr><tr><td>المدفوع ليهم</td><td><b class="pos">${M(pay)}</b></td></tr></table></div>`;
 }
+/*DAYWORK*/
+const dayPicks=()=>S.pick.filter(p=>ptype(p)==='d');
+const dWage=p=>p.rate||0;
+const dDays=(p,se)=>pCrates(p.id,se);
+const dOwed=(p,se)=>dDays(p,se)*dWage(p);
+function setDDay(pid,date,on){const d=S.pdays[date]=S.pdays[date]||{};if(on)d[pid]=1;else delete d[pid];if(!Object.keys(d).length)delete S.pdays[date];save();render()}
+function goW(id){view='dwp';dwk=id;render();scrollTo(0,0)}
+function newDayWorker(){editPick(null,'d')}
+function dnav(){return `<div class="mn"><button onclick="hd=dAdd(hd,-1);render()">›</button><b>${dmy(hd)}</b><button onclick="hd=dAdd(hd,1);render()">‹</button></div>${hd!==today()?`<button class="btn alt wide" style="margin-bottom:10px" onclick="hd=today();render()">رجع لليوم</button>`:''}`}
+function dworkView(){
+  const day=S.pdays[hd]||{},list=dayPicks();
+  const worked=list.filter(p=>+day[p.id]>0);
+  const todayCost=worked.reduce((s,p)=>s+dWage(p),0);
+  const allDays=list.reduce((s,p)=>s+dDays(p),0);
+  const owed=list.reduce((s,p)=>s+dOwed(p),0);
+  const paid=list.reduce((s,p)=>s+pPaid(p.id),0);
+  const rows=list.map(p=>{const on=+day[p.id]>0,dd=dDays(p),ow=dOwed(p),pd=pPaid(p.id),w=dWage(p);
+    return `<div class="card"><div class="row"><b onclick="goW('${p.id}')" style="font-size:19px">${esc(p.name)}</b><span class="mut">${w?`${fmt(w)} د <span style="font-size:13px">(${fmt(w*20)} ريال)</span>`:'<span style="color:var(--red);font-size:15px">دخل الأجرة ‹</span>'}</span></div>
+    <div class="mut" style="font-size:13px">${fmt(dd)} نهار خدم · المستحق ${M(ow)}${pd?` · دفع ${fmt(pd)} د`:''}</div>
+    <div class="row" style="margin-top:8px;gap:8px"><button class="btn ${on?'':'alt'}" style="padding:10px 18px;min-width:140px" onclick="setDDay('${p.id}','${hd}',${on?'false':'true'})">${on?'✓ خدم':'ما خدمش'}</button><button class="btn alt" onclick="editPick('${p.id}')">الأجرة / تعديل</button></div></div>`}).join('');
+  return `${dnav()}
+  <div class="card" style="background:var(--g);color:#fff"><div class="row"><div><div class="mut" style="color:#d9d4c0">خدامة هاد النهار</div><div class="big" style="color:var(--gold)">${fmt(worked.length)}</div></div><div style="text-align:left"><div class="mut" style="color:#d9d4c0">تكلفة النهار</div><div class="big" style="color:var(--gold)">${fmt(todayCost)} د</div><div class="mut" style="color:#d9d4c0;font-size:13px">${fmt(todayCost*20)} ريال</div></div></div></div>
+  ${list.length?rows:`<div class="card" style="text-align:center"><p>ما كاين حتى خدام بالنهار بعد.</p><button class="btn" onclick="newDayWorker()">+ خدام بالنهار</button></div>`}
+  ${list.length?`<div class="card"><b>المجموع (كل الأيام)</b><table class="sum" style="margin-top:6px"><tr><td>أيام الخدمة</td><td><b>${fmt(allDays)}</b></td></tr><tr><td>المستحق ليهم</td><td><b>${M(owed)}</b></td></tr><tr><td>المدفوع ليهم</td><td><b class="pos">${M(paid)}</b></td></tr><tr class="tot"><td>الباقي ليهم</td><td class="neg">${fmt(owed-paid)} د<div class="mut" style="font-size:14px;font-weight:400">${fmt((owed-paid)*20)} ريال</div></td></tr></table></div>
+  <button class="btn wide" onclick="shareDW()">إرسال ملخص خدامة بالنهار بالواتساب</button>`:''}
+  `;
+}
+function dwpView(){
+  const p=PK(dwk);if(!p)return dworkView();
+  const dd=dDays(p),w=dWage(p),ow=dOwed(p),pd=pPaid(p.id),rest=ow-pd;
+  const ds=Object.keys(S.pdays).filter(k=>+S.pdays[k][p.id]>0).sort().reverse();
+  const pays=S.ppays.filter(x=>x.pid===p.id).sort((a,b)=>a.date<b.date?1:-1);
+  return `<div class="card"><div class="row"><b style="font-size:20px">${esc(p.name)}</b><button class="btn alt" onclick="editPick('${p.id}')">تعديل</button></div>
+  <table class="sum" style="margin-top:8px">
+  <tr><td>الأجرة اليومية</td><td><b>${w?`${fmt(w)} د <span class="mut" style="font-size:13px">(${fmt(w*20)} ريال)</span>`:'<span style="color:var(--red)">ما محددة — دخلها</span>'}</b></td></tr>
+  <tr><td>أيام الخدمة</td><td><b>${fmt(dd)}</b></td></tr>
+  <tr><td>المستحق</td><td><b>${M(ow)}</b></td></tr>
+  <tr><td>المدفوع ليه</td><td><b class="neg">- ${M(pd)}</b></td></tr>
+  <tr class="tot"><td>الباقي</td><td class="big ${rest<0?'neg':'pos'}">${fmt(rest)} د<div class="mut" style="font-size:14px;font-weight:400">${fmt(rest*20)} ريال</div></td></tr></table></div>
+  <div class="card"><div class="row"><b>أيام الخدمة</b><span class="mut">${ds.length?ds.length+' نهار':'ما كاين'}</span></div>
+  ${ds.map(k=>`<div class="li"><div><b>${dmy(k)}</b></div><button class="btn alt" onclick="delPDay('${p.id}','${k}')">حذف</button></div>`).join('')||'<div class="mut" style="padding:8px 0">ما كاين حتى نهار</div>'}</div>
+  <div class="card"><div class="row"><b>المدفوعات</b><button class="btn" onclick="addPPay('${p.id}')">+ دفع</button></div>
+  ${pays.map(x=>`<div class="li"><div><b>${fmt(x.amt)} د</b><div class="mut">${dmy(x.date)}${x.note?' · '+esc(x.note):''}</div></div><button class="btn alt" onclick="delPPay('${x.id}')">حذف</button></div>`).join('')||'<div class="mut" style="padding:8px 0">ما كاين حتى دفع</div>'}</div>
+  <button class="btn wide" onclick="shareDW('${p.id}')">إرسال بالواتساب</button>`;
+}
+function shareDW(pid){
+  const list=pid?[PK(pid)].filter(Boolean):dayPicks();
+  let t=`خدامة بالنهار - معصرة لمزوق العصرية للزيتون\n`;let tot=0,paid=0;
+  list.forEach(p=>{const ow=dOwed(p),pd=pPaid(p.id);tot+=ow;paid+=pd;
+    t+=`\n${p.name}: ${fmt(dDays(p))} نهار × ${fmt(dWage(p))} د = ${fmt(ow)} د (${fmt(ow*20)} ريال)`+(pd?` | دفع ${fmt(pd)} د`:'')+` | الباقي ${fmt(ow-pd)} د (${fmt((ow-pd)*20)} ريال)`});
+  t+=`\n\nالمستحق كامل: ${fmt(tot)} د (${fmt(tot*20)} ريال)\nالمدفوع: ${fmt(paid)} د (${fmt(paid*20)} ريال)\nالباقي: ${fmt(tot-paid)} د (${fmt((tot-paid)*20)} ريال)`;wa(t);
+}
+/*ENDDAYWORK*/
 /*ENDHARV*/
 
 function settingsView(){return`<div class="card"><b>نسخة احتياطية</b><p class="mut">المعلومات كاينة غير فتلفونك. دير نسخة من وقت لوقت وصيفطها لراسك فالواتساب. إلى مسحتي المتصفح ولا بدلتي التيليفون غادي تحتاج هاد النسخة.</p>
@@ -597,11 +659,12 @@ function lockScreen(){const l=document.createElement('div');l.className='lock';l
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /*PRELOAD*/(function(){const o=S.pick.find(p=>p.name==='ريان مزوق');if(o){o.name='ريان لمزوق';save()}})();
-const PRE_VER=4;
+const PRE_VER=5;
 const PRE_PICK=['عبد الله لمزوق','وليد','يوسف التوزار','عبد الصادق المرادي'];
 const PRE_TEAMS=[
  {name:'عبد الله ووليد',mem:['عبد الله لمزوق','وليد'],days:[{d:'2026-12-09',n:12,ap:1}]},
  {name:'يوسف وعبد الصادق',mem:['يوسف التوزار','عبد الصادق المرادي'],days:[{d:'2026-12-10',n:6.5,ap:0}]}];
+const PRE_DAY=['عبد الكبير ولاد عمر','محمد ولاد عمر'];
 const PRE_SOLO=[
  {name:'ريان لمزوق',tag:'تلقاط',days:[{d:'2026-12-09',n:2},{d:'2026-12-10',n:1}]},
  {name:'سعد العداري',tag:'تلقاط',days:[{d:'2026-12-10',n:3}]},
@@ -615,6 +678,7 @@ const PRE_SOLO=[
     if(!t){t={id:uid(),name:T.name,rate:S.pcrate||35,mem:ids};S.pteams.push(t)}
     T.days.forEach(D=>{const key='T'+t.id;if(!(S.pdays[D.d]&&S.pdays[D.d][key])){S.pdays[D.d]=S.pdays[D.d]||{};S.pdays[D.d][key]=D.n;if(D.ap){S.papprox=S.papprox||{};S.papprox[D.d+'|'+key]=1}}});
   });
+  PRE_DAY.forEach(n=>{const ex=S.pick.find(p=>p.name===n);if(!ex)S.pick.push({id:uid(),name:n,t:'d',rate:180});else if(!ex.rate)ex.rate=180});
   PRE_SOLO.forEach(o=>{let p=S.pick.find(p=>p.name===o.name);
     if(!p){p={id:uid(),name:o.name,t:'c',rate:S.pcrate||35};S.pick.push(p)}
     if(o.tag&&!p.tag)p.tag=o.tag;
