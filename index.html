@@ -78,7 +78,7 @@ const KEY='mill_workers_v1';
 const MONTHS=['يناير','فبراير','مارس','أبريل','ماي','يونيو','يوليوز','غشت','شتنبر','أكتوبر','نونبر','دجنبر'];
 const DAYS=['إث','ثل','أر','خم','جم','سب','أح'];
 let S=load();(function(){let ch=0;S.press.forEach(p=>{if(!(p.price>0)&&p.kg>0&&S.rate>0){p.price=calcPrice(p.kg,S.rate);ch=1}});if(ch)save()})();let view='workers';let wid=null;let ym=ymNow();let sync=0;
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.workers){s.cust=s.cust||[];s.press=s.press||[];s.rate=s.rate||0;s.seq=s.seq||0;s.pick=s.pick||[];s.pdays=s.pdays||{};s.ppays=s.ppays||[];s.pcrate=s.pcrate||35;s.pteams=s.pteams||[];s.papprox=s.papprox||{};s.pdayw=s.pdayw||0;return s}}catch(e){}return{workers:[],marks:{},adv:[],pin:'',cust:[],press:[],rate:0,seq:0,pick:[],pdays:{},ppays:[],pcrate:35,pdayw:0,pteams:[],papprox:{}}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.workers){s.cust=s.cust||[];s.press=s.press||[];s.rate=s.rate||0;s.seq=s.seq||0;s.pick=s.pick||[];s.pdays=s.pdays||{};s.ppays=s.ppays||[];s.pcrate=s.pcrate||35;s.pteams=s.pteams||[];s.papprox=s.papprox||{};s.pdayw=s.pdayw||0;s.pwd=s.pwd||{};return s}}catch(e){}return{workers:[],marks:{},adv:[],pin:'',cust:[],press:[],rate:0,seq:0,pick:[],pdays:{},ppays:[],pcrate:35,pdayw:0,pteams:[],papprox:{},pwd:{}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
 function ymNow(){const d=new Date();return[d.getFullYear(),d.getMonth()]}
 const pad=n=>String(n).padStart(2,'0');
@@ -169,7 +169,7 @@ function monthView(){
   const p=mp();let tE=0,tA=0,tO=0;
   const rows=S.workers.map(w=>{const e=earned(w.id,p),a=sumA(advs(w.id,p)),o=owed(w.id);tE+=e.amt;tA+=a;tO+=o;
     return`<tr onclick="go('worker','${w.id}')"><td>${esc(w.name)}</td><td>${fmt(e.days)}</td><td>${fmt(e.amt)}</td><td class="neg">${a?fmt(a):'-'}</td><td><b class="${o<0?'neg':''}">${fmt(o)}</b></td></tr>`}).join('');
-  if(!S.workers.length)return mNav();
+  if(!S.workers.length)return mNav()+harvMonthCard();
   return`${mNav()}<div class="card"><table><tr><th>العامل</th><th>أيام</th><th>الأجرة</th><th>سلفيات</th><th>الباقي دابا</th></tr>${rows}
   <tr class="tot"><td>المجموع</td><td></td><td>${fmt(tE)}</td><td class="neg">${fmt(tA)}</td><td>${fmt(tO)}</td></tr></table>
   <div class="mut" style="margin-top:8px">«الباقي دابا» كيحسب كلشي من البداية (الشهور الفايتة + هاد الشهر).</div></div>
@@ -418,7 +418,7 @@ function pCrates(pid,se){let t=0;for(const k in S.pdays){if(se&&seasonOf(k)!==se
 function tCrates(tid,se){let t=0;for(const k in S.pdays){if(se&&seasonOf(k)!==se)continue;t+=(+S.pdays[k]['T'+tid])||0}return t}
 function tEarn(t,se){return tCrates(t.id,se)*(t.rate||0)}
 function pTeamEarn(pid,se){const t=teamOf(pid);if(!t)return 0;const n=(t.mem||[]).length;return n?tEarn(t,se)/n:0}
-function pEarn(p,se){return pCrates(p.id,se)*(p.rate||0)+pTeamEarn(p.id,se)}
+function pEarn(p,se){if(ptype(p)==='d')return dOwed(p,se);return pCrates(p.id,se)*(p.rate||0)+pTeamEarn(p.id,se)}
 function pPaid(pid,se){return S.ppays.filter(x=>x.pid===pid&&(!se||seasonOf(x.date)===se)).reduce((s,x)=>s+x.amt,0)}
 function pBal(p){return pEarn(p)-pPaid(p.id)}
 function dAdd(date,n){const a=date.split('-').map(Number);const t=new Date(a[0],a[1]-1,a[2]+n);return dk(t.getFullYear(),t.getMonth(),t.getDate())}
@@ -439,7 +439,7 @@ function harvView(){
   teams.forEach(t=>{const v=+day['T'+t.id]||0;crates+=v;if(v>0)worked+=(t.mem||[]).length});
   solo.forEach(p=>{const v=+day[p.id]||0;if(ptype(p)==='c')crates+=v;if(v>0)worked++});
   const due=S.pick.filter(p=>ptype(p)!=='d').reduce((s,p)=>s+pBal(p),0);
-  const dwToday=S.pick.filter(p=>ptype(p)==='d'&&+((S.pdays[hd]||{})[p.id]>0)).reduce((s,p)=>s+(p.rate||0),0);
+  const dwToday=S.pick.filter(p=>ptype(p)==='d'&&dWorked(p.id,hd)).reduce((s,p)=>s+(dRateOn(p.id,hd)||0),0);
   const nav=`<div class="mn"><button onclick="hd=dAdd(hd,-1);render()">›</button><b>${dmy(hd)}</b><button onclick="hd=dAdd(hd,1);render()">‹</button></div>${hd!==today()?`<button class="btn alt wide" style="margin-bottom:10px" onclick="hd=today();render()">رجع لليوم</button>`:''}`;
   const tRows=teams.map(t=>{const v=+day['T'+t.id]||0,ap=(S.papprox||{})[hd+'|T'+t.id];
     return `<div class="card" style="border:2px solid var(--g)"><div class="row"><b onclick="goT('${t.id}')" style="font-size:19px">👥 ${esc(t.name)}</b><span class="mut">${fmt(t.rate||0)} د/صندوق</span></div><div class="mut" style="font-size:13px">${esc(memNames(t))}${ap?' · تقريبا':''}</div><div class="row" style="margin-top:8px">${stepper('T'+t.id,v)}</div></div>`}).join('');
@@ -580,7 +580,8 @@ function harvMonthCard(){
   const m=mp();let cr=0,am=0,days=0;
   for(const k in S.pdays){if(!k.startsWith(m))continue;
     for(const pid in S.pdays[k]){if(pid.charAt(0)==='T'){const t=PT(pid.slice(1));if(!t)continue;const v=+S.pdays[k][pid]||0;cr+=v;am+=v*(t.rate||0);continue}
-      const p=PK(pid);if(!p)continue;const v=+S.pdays[k][pid]||0;if(ptype(p)==='c'){cr+=v;am+=v*(p.rate||0)}else{days+=v;am+=v*(p.rate||0)}}}
+      const p=PK(pid);if(!p)continue;const v=+S.pdays[k][pid]||0;if(ptype(p)==='c'){cr+=v;am+=v*(p.rate||0)}}}
+  for(const k in (S.pwd||{})){if(!k.startsWith(m))continue;for(const pid in S.pwd[k]){days++;am+=(+S.pwd[k][pid])||0}}
   const pay=S.ppays.filter(x=>x.date.startsWith(m)).reduce((s,x)=>s+x.amt,0);
   if(!cr&&!days&&!pay)return '';
   return `<div class="card"><b>🧺 جني الزيتون (هاد الشهر)</b><table class="sum" style="margin-top:6px">${cr?`<tr><td>مجموع الصناديق</td><td><b>${fmt(cr)}</b></td></tr>`:''}${days?`<tr><td>أيام خدمة</td><td><b>${fmt(days)}</b></td></tr>`:''}<tr><td>المستحق ديال الجامعين</td><td><b>${M(am)}</b></td></tr><tr><td>المدفوع ليهم</td><td><b class="pos">${M(pay)}</b></td></tr></table></div>`;
@@ -588,20 +589,25 @@ function harvMonthCard(){
 /*DAYWORK*/
 const dayPicks=()=>S.pick.filter(p=>ptype(p)==='d');
 const dWage=p=>p.rate||0;
-const dDays=(p,se)=>pCrates(p.id,se);
-const dOwed=(p,se)=>dDays(p,se)*dWage(p);
-function setDDay(pid,date,on){const d=S.pdays[date]=S.pdays[date]||{};if(on)d[pid]=1;else delete d[pid];if(!Object.keys(d).length)delete S.pdays[date];save();render()}
+const dRateOn=(pid,date)=>{const m=(S.pwd||{})[date];if(m&&m[pid]!=null)return +m[pid];
+  const v=((S.pdays||{})[date]||{})[pid],p=PK(pid);if(v>0&&p&&ptype(p)==='d')return dWage(p);return null};
+const dWorked=(pid,date)=>dRateOn(pid,date)!=null;
+function dDays(p,se){let n=0;for(const k in (S.pwd||{})){if(se&&seasonOf(k)!==se)continue;if(dRateOn(p.id,k)!=null)n++}return n}
+function dOwed(p,se){let t=0;for(const k in (S.pwd||{})){if(se&&seasonOf(k)!==se)continue;const r=dRateOn(p.id,k);if(r!=null)t+=r}return t}
+function setDDay(pid,date,on){const all=S.pwd=S.pwd||{},m=all[date]=all[date]||{},p=PK(pid);
+  if(on)m[pid]=(p&&dWage(p))||0;else delete m[pid];
+  if(!Object.keys(m).length)delete all[date];save();render()}
 function goW(id){view='dwp';dwk=id;render();scrollTo(0,0)}
 function newDayWorker(){editPick(null,'d')}
 function dnav(){return `<div class="mn"><button onclick="hd=dAdd(hd,-1);render()">›</button><b>${dmy(hd)}</b><button onclick="hd=dAdd(hd,1);render()">‹</button></div>${hd!==today()?`<button class="btn alt wide" style="margin-bottom:10px" onclick="hd=today();render()">رجع لليوم</button>`:''}`}
 function dworkView(){
-  const day=S.pdays[hd]||{},list=dayPicks();
-  const worked=list.filter(p=>+day[p.id]>0);
-  const todayCost=worked.reduce((s,p)=>s+dWage(p),0);
+  const list=dayPicks();
+  const worked=list.filter(p=>dWorked(p.id,hd));
+  const todayCost=worked.reduce((s,p)=>s+(dRateOn(p.id,hd)||0),0);
   const allDays=list.reduce((s,p)=>s+dDays(p),0);
   const owed=list.reduce((s,p)=>s+dOwed(p),0);
   const paid=list.reduce((s,p)=>s+pPaid(p.id),0);
-  const rows=list.map(p=>{const on=+day[p.id]>0,dd=dDays(p),ow=dOwed(p),pd=pPaid(p.id),w=dWage(p);
+  const rows=list.map(p=>{const on=dWorked(p.id,hd),dd=dDays(p),ow=dOwed(p),pd=pPaid(p.id),w=dWage(p);
     return `<div class="card"><div class="row"><b onclick="goW('${p.id}')" style="font-size:19px">${esc(p.name)}</b><span class="mut">${w?`${fmt(w)} د <span style="font-size:13px">(${fmt(w*20)} ريال)</span>`:'<span style="color:var(--red);font-size:15px">دخل الأجرة ‹</span>'}</span></div>
     <div class="mut" style="font-size:13px">${fmt(dd)} نهار خدم · المستحق ${M(ow)}${pd?` · دفع ${fmt(pd)} د`:''}</div>
     <div class="row" style="margin-top:8px;gap:8px"><button class="btn ${on?'':'alt'}" style="padding:10px 18px;min-width:140px" onclick="setDDay('${p.id}','${hd}',${on?'false':'true'})">${on?'✓ خدم':'ما خدمش'}</button><button class="btn alt" onclick="editPick('${p.id}')">الأجرة / تعديل</button></div></div>`}).join('');
@@ -615,7 +621,7 @@ function dworkView(){
 function dwpView(){
   const p=PK(dwk);if(!p)return dworkView();
   const dd=dDays(p),w=dWage(p),ow=dOwed(p),pd=pPaid(p.id),rest=ow-pd;
-  const ds=Object.keys(S.pdays).filter(k=>+S.pdays[k][p.id]>0).sort().reverse();
+  const ds=Object.keys(S.pwd||{}).filter(k=>dRateOn(p.id,k)!=null).sort().reverse();
   const pays=S.ppays.filter(x=>x.pid===p.id).sort((a,b)=>a.date<b.date?1:-1);
   return `<div class="card"><div class="row"><b style="font-size:20px">${esc(p.name)}</b><button class="btn alt" onclick="editPick('${p.id}')">تعديل</button></div>
   <table class="sum" style="margin-top:8px">
@@ -625,7 +631,7 @@ function dwpView(){
   <tr><td>المدفوع ليه</td><td><b class="neg">- ${M(pd)}</b></td></tr>
   <tr class="tot"><td>الباقي</td><td class="big ${rest<0?'neg':'pos'}">${fmt(rest)} د<div class="mut" style="font-size:14px;font-weight:400">${fmt(rest*20)} ريال</div></td></tr></table></div>
   <div class="card"><div class="row"><b>أيام الخدمة</b><span class="mut">${ds.length?ds.length+' نهار':'ما كاين'}</span></div>
-  ${ds.map(k=>`<div class="li"><div><b>${dmy(k)}</b></div><button class="btn alt" onclick="delPDay('${p.id}','${k}')">حذف</button></div>`).join('')||'<div class="mut" style="padding:8px 0">ما كاين حتى نهار</div>'}</div>
+  ${ds.map(k=>`<div class="li"><div><b>${dmy(k)}</b><div class="mut">${fmt(dRateOn(p.id,k)||0)} د (${fmt((dRateOn(p.id,k)||0)*20)} ريال)</div></div><button class="btn alt" onclick="setDDay('${p.id}','${k}',false)">حذف</button></div>`).join('')||'<div class="mut" style="padding:8px 0">ما كاين حتى نهار</div>'}</div>
   <div class="card"><div class="row"><b>المدفوعات</b><button class="btn" onclick="addPPay('${p.id}')">+ دفع</button></div>
   ${pays.map(x=>`<div class="li"><div><b>${fmt(x.amt)} د</b><div class="mut">${dmy(x.date)}${x.note?' · '+esc(x.note):''}</div></div><button class="btn alt" onclick="delPPay('${x.id}')">حذف</button></div>`).join('')||'<div class="mut" style="padding:8px 0">ما كاين حتى دفع</div>'}</div>
   <button class="btn wide" onclick="shareDW('${p.id}')">إرسال بالواتساب</button>`;
@@ -650,7 +656,7 @@ function settingsView(){return`<div class="card"><b>نسخة احتياطية</b
 async function backup(){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const f=new File([blob],`workers-backup-${new Date().toISOString().slice(0,10)}.json`,{type:'application/json'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'نسخة عمال المعصرة'});return}}catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click();toast('تحمل الملف')}
-function restore(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.workers)throw 0;if(confirm('هادشي غادي يعوض المعلومات الحالية. كمل؟')){S=Object.assign({workers:[],marks:{},adv:[],pin:S.pin,cust:[],press:[],rate:0,seq:0,pick:[],pdays:{},ppays:[],pcrate:35,pdayw:0,pteams:[],papprox:{}},d);save();toast('تسترجعات النسخة');go('workers')}}catch(e){toast('ملف ماشي صحيح')}};r.readAsText(f)}
+function restore(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.workers)throw 0;if(confirm('هادشي غادي يعوض المعلومات الحالية. كمل؟')){S=Object.assign({workers:[],marks:{},adv:[],pin:S.pin,cust:[],press:[],rate:0,seq:0,pick:[],pdays:{},ppays:[],pcrate:35,pdayw:0,pteams:[],papprox:{},pwd:{}},d);save();toast('تسترجعات النسخة');go('workers')}}catch(e){toast('ملف ماشي صحيح')}};r.readAsText(f)}
 function setPin(){const m=modal(`<h3>الرمز السري</h3><input id="pp" type="password" inputmode="numeric" placeholder="4 أرقام فأكثر"><div class="mut" style="margin-bottom:10px">خلي الخانة خاوية باش تحيد الرمز.</div><div class="btns"><button class="btn" id="ok">حفظ</button><button class="btn alt" id="no">إلغاء</button></div>`);
   m.querySelector('#no').onclick=()=>m.remove();m.querySelector('#ok').onclick=async()=>{const v=m.querySelector('#pp').value;if(v&&v.length<4){toast('4 أرقام على الأقل');return}S.pin=v?await hash(v):'';save();m.remove();toast(v?'تحط الرمز':'تحيد الرمز');render()}}
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mill|'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
@@ -659,6 +665,11 @@ function lockScreen(){const l=document.createElement('div');l.className='lock';l
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /*PRELOAD*/(function(){const o=S.pick.find(p=>p.name==='ريان مزوق');if(o){o.name='ريان لمزوق';save()}})();
+(function(){const P=S.pwd=S.pwd||{};let ch=false;
+  Object.keys(S.pdays||{}).forEach(d=>{const day=S.pdays[d];Object.keys(day).forEach(pid=>{const p=PK(pid);
+    if(p&&ptype(p)==='d'){if(!P[d])P[d]={};if(P[d][pid]==null)P[d][pid]=dWage(p);delete day[pid];ch=true}});
+    if(!Object.keys(day).length)delete S.pdays[d]});
+  if(ch)save()})();
 const PRE_VER=5;
 const PRE_PICK=['عبد الله لمزوق','وليد','يوسف التوزار','عبد الصادق المرادي'];
 const PRE_TEAMS=[
