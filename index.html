@@ -71,6 +71,7 @@ window.ContactsManager=window.ContactsManager||function(){};
 "use strict";
 const toNum=v=>{const t=String(v==null?'':v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,،]/g,'.').replace(/[^0-9.\-]/g,'');const i=t.indexOf('.');const u=i<0?t:t.slice(0,i+1)+t.slice(i+1).replace(/\./g,'');return u===''||u==='.'?NaN:Number(u)};
 const toInt=v=>{const n=toNum(v);return isNaN(n)?NaN:Math.round(n)};
+const toHalf=v=>{const n=toNum(v);return isNaN(n)?NaN:Math.round(n*2)/2};
 const calcPrice=(kg,rate)=>(kg>0&&rate>0)?Math.round(kg/100*rate*100)/100:0;
 const M=d=>`${fmt(d)} د (${fmt(d*20)} ريال)`;
 const KEY='mill_workers_v1';
@@ -424,12 +425,12 @@ const memNames=t=>(t.mem||[]).map(id=>(PK(id)||{name:'?'}).name).join(' + ');
 let hd=today(),hpk=null,htk=null;
 function goH(id){view='hpick';hpk=id;render();scrollTo(0,0)}
 function goT(id){view='hteam';htk=id;render();scrollTo(0,0)}
-function setDay(key,n){n=Math.max(0,Math.round(+n||0));const d=S.pdays[hd]=S.pdays[hd]||{};if(n>0)d[key]=n;else delete d[key];if(!Object.keys(d).length)delete S.pdays[hd];S.papprox=S.papprox||{};delete S.papprox[hd+'|'+key];save();render()}
+function setDay(key,n){n=Math.max(0,Math.round((+n||0)*2)/2);const d=S.pdays[hd]=S.pdays[hd]||{};if(n>0)d[key]=n;else delete d[key];if(!Object.keys(d).length)delete S.pdays[hd];S.papprox=S.papprox||{};delete S.papprox[hd+'|'+key];save();render()}
 function stepDay(key,k){const cur=dayV(key,hd);const isTeam=String(key).charAt(0)==='T';const p=isTeam?null:PK(key);
   if(!isTeam&&p&&ptype(p)==='d'){setDay(key,cur?0:1);return}
   setDay(key,cur+k)}
 function delPDay(key,date){if(!confirm('تحذف هاد النهار؟'))return;const d=S.pdays[date]||{};delete d[key];if(!Object.keys(d).length)delete S.pdays[date];save();render()}
-const stepper=(key,v)=>`<div class="row" style="gap:6px;justify-content:flex-start"><button class="btn" style="padding:2px 24px;font-size:24px;line-height:1.2" onclick="stepDay('${key}',1)">+</button><input type="text" inputmode="numeric" autocomplete="off" style="width:92px;text-align:center;font-size:22px;font-weight:700;margin:0" value="${v||''}" placeholder="0" onchange="setDay('${key}',toInt(this.value)||0)"><button class="btn alt" style="padding:2px 24px;font-size:24px;line-height:1.2" onclick="stepDay('${key}',-1)">−</button></div>`;
+const stepper=(key,v)=>`<div class="row" style="gap:6px;justify-content:flex-start;flex-wrap:nowrap"><button class="btn" style="padding:2px 18px;font-size:24px;line-height:1.2;flex:0 0 auto" onclick="stepDay('${key}',1)">+</button><input type="text" inputmode="decimal" autocomplete="off" style="width:84px;text-align:center;font-size:22px;font-weight:700;margin:0;flex:0 0 auto" value="${v||''}" placeholder="0" onchange="setDay('${key}',toHalf(this.value)||0)"><button class="btn alt" style="padding:2px 18px;font-size:24px;line-height:1.2;flex:0 0 auto" onclick="stepDay('${key}',-1)">−</button><button class="btn alt" style="padding:2px 12px;font-size:15px;line-height:1.6;flex:0 0 auto;white-space:nowrap" onclick="stepDay('${key}',0.5)">+½</button></div>`;
 function harvView(){
   const day=S.pdays[hd]||{},teams=S.pteams||[],solo=S.pick.filter(p=>!teamOf(p.id));
   let crates=0,worked=0;
@@ -441,7 +442,7 @@ function harvView(){
     return `<div class="card" style="border:2px solid var(--g)"><div class="row"><b onclick="goT('${t.id}')" style="font-size:19px">👥 ${esc(t.name)}</b><span class="mut">${fmt(t.rate||0)} د/صندوق</span></div><div class="mut" style="font-size:13px">${esc(memNames(t))}${ap?' · تقريبا':''}</div><div class="row" style="margin-top:8px">${stepper('T'+t.id,v)}</div></div>`}).join('');
   const rows=solo.map(p=>{const v=+day[p.id]||0;
     const ctl=ptype(p)==='c'?stepper(p.id,v):`<button class="btn ${v?'':'alt'}" style="padding:10px 18px;min-width:150px" onclick="stepDay('${p.id}',1)">${v?'✓ خدم':'ما خدمش'}</button>`;
-    return `<div class="card"><div class="row"><b onclick="goH('${p.id}')" style="font-size:19px">${esc(p.name)}</b><span class="mut">${fmt(p.rate||0)} د/${pUnit(p)}</span></div><div class="row" style="margin-top:8px">${ctl}</div></div>`}).join('');
+    return `<div class="card"><div class="row"><b onclick="goH('${p.id}')" style="font-size:19px">${esc(p.name)}</b><span class="mut">${fmt(p.rate||0)} د/${pUnit(p)}</span></div>${p.tag?`<div class="mut" style="font-size:12px;margin-top:2px">🏷️ ${esc(p.tag)}</div>`:''}<div class="row" style="margin-top:8px">${ctl}</div></div>`}).join('');
   return `${nav}
   <div class="card" style="background:var(--g);color:#fff"><div class="row"><div><div class="mut" style="color:#d9d4c0">صناديق هاد النهار</div><div class="big" style="color:var(--gold)">${fmt(crates)}</div></div><div style="text-align:left"><div class="mut" style="color:#d9d4c0">جامعين خدمو</div><div class="big" style="color:var(--gold)">${worked}</div></div></div><div style="color:#d9d4c0;margin-top:6px">الباقي ليهم كامل: ${fmt(due)} د (${fmt(due*20)} ريال)</div></div>
   ${teams.length||solo.length?tRows+rows:`<div class="card" style="text-align:center"><p>ما كاين حتى جامع بعد.</p><button class="btn" onclick="editPick()">+ إضافة جامع</button></div>`}
@@ -453,7 +454,7 @@ function pickView(){
   const t=teamOf(p.id),cr=pCrates(p.id),te=pTeamEarn(p.id),e=pEarn(p),paid=pPaid(p.id),o=e-paid;
   const ds=Object.keys(S.pdays).filter(k=>+S.pdays[k][p.id]>0).sort().reverse().slice(0,30);
   const pays=S.ppays.filter(x=>x.pid===p.id).sort((a,b)=>a.date<b.date?1:-1);
-  return `<div class="card"><div class="row"><b style="font-size:20px">${esc(p.name)}</b><button class="btn alt" onclick="editPick('${p.id}')">تعديل</button></div>
+  return `<div class="card"><div class="row"><b style="font-size:20px">${esc(p.name)}</b><button class="btn alt" onclick="editPick('${p.id}')">تعديل</button></div>${p.tag?`<div class="mut" style="font-size:13px;margin-top:2px">🏷️ ${esc(p.tag)}</div>`:''}
   <table class="sum" style="margin-top:8px">
   ${t?`<tr><td>الفريق</td><td><b onclick="goT('${t.id}')">👥 ${esc(t.name)} ‹</b></td></tr><tr><td>حصتو من الفريق</td><td><b>${M(te)}</b></td></tr>`:''}
   ${(!t||cr>0)?`<tr><td>${ptype(p)==='c'?'صناديق لوحدو':'أيام لوحدو'}</td><td><b>${fmt(cr)}</b></td></tr><tr><td>${ptype(p)==='c'?'ثمن الصندوق':'الأجرة اليومية'}</td><td><b>${fmt(p.rate||0)} د <span class="mut" style="font-size:13px">(${fmt((p.rate||0)*20)} ريال)</span></b></td></tr>`:''}
@@ -490,7 +491,9 @@ function editPick(id){
   const m=modal(`<h3>${id?'تعديل جامع':'جامع جديد'}</h3><label>الاسم</label><input id="kn" value="${esc(p.name)}">
   ${t?`<div class="mut" style="margin-bottom:10px">هاد الجامع فالفريق «${esc(t.name)}»: الصناديق كتسجل للفريق كامل.</div>`:`<label>كيفاش كيتخلص</label><select id="kt"><option value="c" ${ptype(p)==='c'?'selected':''}>بالصندوق (كل صندوق بثمنو)</option><option value="d" ${ptype(p)==='d'?'selected':''}>باليوم (أجرة يومية)</option></select>
   <label id="kl">${ptype(p)==='c'?'ثمن الصندوق (درهم)':'أجرة اليوم (درهم)'}</label><input id="kr" type="text" inputmode="decimal" autocomplete="off" value="${p.rate===''||p.rate==null?'':p.rate}">
-  <div class="mut" style="margin-bottom:10px">الثمن كيتطبق على كل صندوق (ولا كل يوم) كتسجلو من بعد.</div>`}
+  <div class="mut" style="margin-bottom:10px">الثمن كيتطبق على كل صندوق (ولا كل يوم) كتسجلو من بعد.</div>
+  <label>مجموعة (اختياري)</label><input id="kg" value="${esc(p.tag||'')}" placeholder="مثلا: تلقاط">
+  <div class="mut" style="margin-bottom:10px">غير للتنظيم: كتبان كوسم صغير حد الاسم.</div>`}
   <div class="btns"><button class="btn" id="ok">حفظ</button><button class="btn alt" id="no">إلغاء</button></div>${id?'<button class="btn red wide" style="margin-top:10px" id="del">حذف الجامع</button>':''}`);
   const $=s=>m.querySelector(s);
   if(!t){const syncLbl=()=>{const c=$('#kt').value==='c';$('#kl').textContent=c?'ثمن الصندوق (درهم)':'أجرة اليوم (درهم)';if(!$('#kr').value)$('#kr').value=(c?S.pcrate:S.pdayw)||''};
@@ -498,9 +501,9 @@ function editPick(id){
   $('#no').onclick=()=>m.remove();
   $('#ok').onclick=()=>{const n=$('#kn').value.trim();if(!n){toast('دخل الاسم');return}
     if(t){p.name=n}
-    else{const ty=$('#kt').value,r=toNum($('#kr').value);
-      if(id){p.name=n;p.t=ty;p.rate=isNaN(r)?0:r}
-      else{const np={id:uid(),name:n,t:ty,rate:isNaN(r)?0:r};S.pick.push(np)}}
+    else{const ty=$('#kt').value,r=toNum($('#kr').value),tg=$('#kg').value.trim();
+      if(id){p.name=n;p.t=ty;p.rate=isNaN(r)?0:r;p.tag=tg}
+      else{const np={id:uid(),name:n,t:ty,rate:isNaN(r)?0:r,tag:tg};S.pick.push(np)}}
     save();m.remove();if(id)render();else go('harv')};
   if(id)$('#del').onclick=()=>{if(confirm('تحذف هاد الجامع وكل الأيام والمدفوعات ديالو؟')){S.pick=S.pick.filter(x=>x.id!==id);Object.keys(S.pdays).forEach(k=>{delete S.pdays[k][id];if(!Object.keys(S.pdays[k]).length)delete S.pdays[k]});S.ppays=S.ppays.filter(x=>x.pid!==id);(S.pteams||[]).forEach(t=>{t.mem=(t.mem||[]).filter(x=>x!==id)});save();m.remove();go('harv')}};
 }
@@ -561,7 +564,7 @@ function hsumView(){
   <div class="card" style="background:var(--g);color:#fff;text-align:center"><div style="color:#d9d4c0">صناديق الجني ${se==='all'?'(كل المواسم)':'(موسم '+se+')'}</div><div class="big" style="color:var(--gold);font-size:38px">${fmt(cr)}</div>${dys?`<div style="color:#d9d4c0">+ ${fmt(dys)} يوم خدمة</div>`:''}</div>
   <div class="card"><table class="sum"><tr><td>عدد الجامعين</td><td><b>${rows.length}</b></td></tr><tr><td>عدد الفرق</td><td><b>${teams.length}</b></td></tr><tr><td>المستحق ليهم</td><td><b>${M(e)}</b></td></tr><tr><td>المدفوع</td><td><b class="pos">${M(paid)}</b></td></tr><tr class="tot"><td>الباقي ليهم</td><td class="neg">${fmt(e-paid)} د<div class="mut" style="font-size:14px;font-weight:400">${fmt((e-paid)*20)} ريال</div></td></tr></table></div>
   ${teams.length?`<div class="card"><b>الفرق</b><table style="margin-top:6px"><tr><th>الفريق</th><th>صناديق</th><th>المجموع</th></tr>${teams.map(r=>`<tr onclick="goT('${r.t.id}')"><td>👥 ${esc(r.t.name)}<div class="mut" style="font-size:12px">${esc(memNames(r.t))}</div></td><td>${fmt(r.cr)}</td><td>${fmt(r.e)}<div class="mut" style="font-size:12px">${fmt(r.e*20)} ريال</div></td></tr>`).join('')}</table></div>`:''}
-  ${rows.length?`<div class="card"><b>حسب الجامع</b><table style="margin-top:6px"><tr><th>الجامع</th><th>لوحدو</th><th>المستحق</th><th>الباقي</th></tr>${rows.map(r=>`<tr onclick="goH('${r.p.id}')"><td>${esc(r.p.name)}${r.te?`<div class="mut" style="font-size:12px">+ فريق</div>`:''}</td><td>${r.cr?fmt(r.cr)+' '+pUnit(r.p):'—'}</td><td>${fmt(r.e)}<div class="mut" style="font-size:12px">${fmt(r.e*20)} ريال</div></td><td class="${r.e-r.paid?'neg':''}">${fmt(r.e-r.paid)}<div class="mut" style="font-size:12px">${fmt((r.e-r.paid)*20)} ريال</div></td></tr>`).join('')}<tr class="tot"><td>المجموع</td><td>${fmt(cr)} صندوق</td><td>${fmt(e)}<div class="mut" style="font-size:12px">${fmt(e*20)} ريال</div></td><td>${fmt(e-paid)}<div class="mut" style="font-size:12px">${fmt((e-paid)*20)} ريال</div></td></tr></table></div>`:''}
+  ${rows.length?`<div class="card"><b>حسب الجامع</b><table style="margin-top:6px"><tr><th>الجامع</th><th>لوحدو</th><th>المستحق</th><th>الباقي</th></tr>${rows.map(r=>`<tr onclick="goH('${r.p.id}')"><td>${esc(r.p.name)}${r.te?`<div class="mut" style="font-size:12px">+ فريق</div>`:''}${r.p.tag?`<div class="mut" style="font-size:12px">🏷️ ${esc(r.p.tag)}</div>`:''}</td><td>${r.cr?fmt(r.cr)+' '+pUnit(r.p):'—'}</td><td>${fmt(r.e)}<div class="mut" style="font-size:12px">${fmt(r.e*20)} ريال</div></td><td class="${r.e-r.paid?'neg':''}">${fmt(r.e-r.paid)}<div class="mut" style="font-size:12px">${fmt((r.e-r.paid)*20)} ريال</div></td></tr>`).join('')}<tr class="tot"><td>المجموع</td><td>${fmt(cr)} صندوق</td><td>${fmt(e)}<div class="mut" style="font-size:12px">${fmt(e*20)} ريال</div></td><td>${fmt(e-paid)}<div class="mut" style="font-size:12px">${fmt((e-paid)*20)} ريال</div></td></tr></table></div>`:''}
   <button class="btn wide" onclick="shareHsum()">إرسال ملخص الجني بالواتساب</button>`;
 }
 function harvMonthCard(){
@@ -593,14 +596,28 @@ function lockScreen(){const l=document.createElement('div');l.className='lock';l
   const t=async()=>{if(await hash(l.querySelector('#lp').value)===S.pin)l.remove();else{l.querySelector('#lp').value='';toast('رمز غلط')}};l.querySelector('#lb').onclick=t;l.querySelector('#lp').addEventListener('keydown',e=>{if(e.key==='Enter')t()})}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-/*PRELOAD*/const PRE_VER=2,PRELOAD=['عبد الله لمزوق','وليد'];
+/*PRELOAD*/const PRE_VER=4;
+const PRE_PICK=['عبد الله لمزوق','وليد','يوسف التوزار','عبد الصادق المرادي'];
+const PRE_TEAMS=[
+ {name:'عبد الله ووليد',mem:['عبد الله لمزوق','وليد'],days:[{d:'2026-12-09',n:12,ap:1}]},
+ {name:'يوسف وعبد الصادق',mem:['يوسف التوزار','عبد الصادق المرادي'],days:[{d:'2026-12-10',n:6.5,ap:0}]}];
+const PRE_SOLO=[
+ {name:'ريان لمزوق',tag:'تلقاط',days:[{d:'2026-12-09',n:2},{d:'2026-12-10',n:1}]},
+ {name:'سعد العداري',tag:'تلقاط',days:[{d:'2026-12-10',n:3}]},
+ {name:'ولد العسكري',tag:'تلقاط',days:[{d:'2026-12-10',n:1}]}];
 (function(){if((S.pseed||0)>=PRE_VER)return;
-  PRELOAD.forEach(n=>{if(!S.pick.some(p=>p.name===n))S.pick.push({id:uid(),name:n,t:'c',rate:S.pcrate||35})});
-  const a=S.pick.find(p=>p.name==='عبد الله لمزوق'),b=S.pick.find(p=>p.name==='وليد');
-  if(a&&b){let t=(S.pteams||[]).find(t=>{const m=t.mem||[];return m.includes(a.id)&&m.includes(b.id)});
-    if(!t){t={id:uid(),name:'عبد الله ووليد',rate:S.pcrate||35,mem:[a.id,b.id]};S.pteams.push(t)}
-    const k='2026-12-09',key='T'+t.id;
-    if(!(S.pdays[k]&&S.pdays[k][key])){S.pdays[k]=S.pdays[k]||{};S.pdays[k][key]=12;S.papprox=S.papprox||{};S.papprox[k+'|'+key]=1}}
+  PRE_PICK.forEach(n=>{if(!S.pick.some(p=>p.name===n))S.pick.push({id:uid(),name:n,t:'c',rate:S.pcrate||35})});
+  PRE_TEAMS.forEach(T=>{
+    const ids=T.mem.map(n=>{const p=S.pick.find(p=>p.name===n);return p?p.id:null}).filter(Boolean);
+    if(ids.length<2)return;
+    let t=(S.pteams||[]).find(t=>{const m=t.mem||[];return ids.every(i=>m.includes(i))});
+    if(!t){t={id:uid(),name:T.name,rate:S.pcrate||35,mem:ids};S.pteams.push(t)}
+    T.days.forEach(D=>{const key='T'+t.id;if(!(S.pdays[D.d]&&S.pdays[D.d][key])){S.pdays[D.d]=S.pdays[D.d]||{};S.pdays[D.d][key]=D.n;if(D.ap){S.papprox=S.papprox||{};S.papprox[D.d+'|'+key]=1}}});
+  });
+  PRE_SOLO.forEach(o=>{let p=S.pick.find(p=>p.name===o.name);
+    if(!p){p={id:uid(),name:o.name,t:'c',rate:S.pcrate||35};S.pick.push(p)}
+    if(o.tag&&!p.tag)p.tag=o.tag;
+    o.days.forEach(D=>{if(!(S.pdays[D.d]&&S.pdays[D.d][p.id])){S.pdays[D.d]=S.pdays[D.d]||{};S.pdays[D.d][p.id]=D.n}})});
   S.pseed=PRE_VER;save()})();
 render();if(S.pin)lockScreen();
 </script></body></html>
