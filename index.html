@@ -596,14 +596,14 @@ function lockScreen(){const l=document.createElement('div');l.className='lock';l
   const t=async()=>{if(await hash(l.querySelector('#lp').value)===S.pin)l.remove();else{l.querySelector('#lp').value='';toast('رمز غلط')}};l.querySelector('#lb').onclick=t;l.querySelector('#lp').addEventListener('keydown',e=>{if(e.key==='Enter')t()})}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-/*PRELOAD*/(function(){const o=S.pick.find(p=>p.name==='ريان لمزوق');if(o){o.name='ريان مزوق';save()}})();
+/*PRELOAD*/(function(){const o=S.pick.find(p=>p.name==='ريان مزوق');if(o){o.name='ريان لمزوق';save()}})();
 const PRE_VER=4;
 const PRE_PICK=['عبد الله لمزوق','وليد','يوسف التوزار','عبد الصادق المرادي'];
 const PRE_TEAMS=[
  {name:'عبد الله ووليد',mem:['عبد الله لمزوق','وليد'],days:[{d:'2026-12-09',n:12,ap:1}]},
  {name:'يوسف وعبد الصادق',mem:['يوسف التوزار','عبد الصادق المرادي'],days:[{d:'2026-12-10',n:6.5,ap:0}]}];
 const PRE_SOLO=[
- {name:'ريان مزوق',tag:'تلقاط',days:[{d:'2026-12-09',n:2},{d:'2026-12-10',n:1}]},
+ {name:'ريان لمزوق',tag:'تلقاط',days:[{d:'2026-12-09',n:2},{d:'2026-12-10',n:1}]},
  {name:'سعد العداري',tag:'تلقاط',days:[{d:'2026-12-10',n:3}]},
  {name:'ولد العسكري',tag:'تلقاط',days:[{d:'2026-12-10',n:1}]}];
 (function(){if((S.pseed||0)>=PRE_VER)return;
