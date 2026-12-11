@@ -670,7 +670,7 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch((
     if(p&&ptype(p)==='d'){if(!P[d])P[d]={};if(P[d][pid]==null)P[d][pid]=dWage(p);delete day[pid];ch=true}});
     if(!Object.keys(day).length)delete S.pdays[d]});
   if(ch)save()})();
-const PRE_VER=5;
+const PRE_VER=6;
 const PRE_PICK=['عبد الله لمزوق','وليد','يوسف التوزار','عبد الصادق المرادي'];
 const PRE_TEAMS=[
  {name:'عبد الله ووليد',mem:['عبد الله لمزوق','وليد'],days:[{d:'2026-12-09',n:12,ap:1}]},
@@ -679,7 +679,11 @@ const PRE_DAY=['عبد الكبير ولاد عمر','محمد ولاد عمر']
 const PRE_SOLO=[
  {name:'ريان لمزوق',tag:'تلقاط',days:[{d:'2026-12-09',n:2},{d:'2026-12-10',n:1}]},
  {name:'سعد العداري',tag:'تلقاط',days:[{d:'2026-12-10',n:3}]},
- {name:'ولد العسكري',tag:'تلقاط',days:[{d:'2026-12-10',n:1}]}];
+ {name:'ولد العسكري',tag:'تلقاط',days:[{d:'2026-12-10',n:1}]},
+ {name:'خالد المرادي',tag:'تلقاط',days:[]},
+ {name:'آدم المرادي',tag:'تلقاط',days:[]},
+ {name:'حمزة لعداري',tag:'تلقاط',days:[]},
+ {name:'إسلام لعداري',tag:'تلقاط',days:[]}];
 (function(){if((S.pseed||0)>=PRE_VER)return;
   PRE_PICK.forEach(n=>{if(!S.pick.some(p=>p.name===n))S.pick.push({id:uid(),name:n,t:'c',rate:S.pcrate||35})});
   PRE_TEAMS.forEach(T=>{
