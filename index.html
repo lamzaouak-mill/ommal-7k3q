@@ -476,7 +476,7 @@ function pickView(){
   <tr><td>مجموع الصناديق</td><td><b style="font-size:20px">${fmt(totCr)}</b>${t?`<div class="mut" style="font-size:12px">لوحدو ${fmt(cr)} · مع الفريق ${fmt(tCrates(t.id))}</div>`:''}</td></tr>
   <tr><td>عدد الأيام</td><td><b>${rows.length}</b></td></tr>
   <tr><td>المستحق</td><td><b>${M(totAm)}</b>${t?`<div class="mut" style="font-size:12px">منهم حصتو من الفريق ${M(te)}</div>`:''}</td></tr>
-  <tr><td>المدفوع ليه</td><td><b class="neg">- ${M(paid)}</b></td></tr>
+  <tr><td>المدفوع ليه</td><td><b class="${paid>0?'neg':'mut'}">${paid>0?'− ':''}${M(paid)}</b></td></tr>
   <tr class="tot"><td>الباقي</td><td class="big ${o<0?'neg':'pos'}">${fmt(o)} د<div class="mut" style="font-size:14px;font-weight:400">${fmt(o*20)} ريال</div></td></tr></table></div>
   <div class="card"><div class="row"><b>الأيام</b><span class="mut">${rows.length?fmt(totCr)+' صندوق · '+fmt(totAm)+' د':'ما كاين'}</span></div>
   ${rows.map(r=>`<div class="li"><div><b>${fmt(r.cr)} صندوق</b> <span class="mut">· ${fmt(r.am)} د (${fmt(r.am*20)} ريال)</span><div class="mut">${dmy(r.d)}${r.team?' · حصة من فريق '+esc(t.name):''}</div></div>${r.team?'':`<button class="btn alt" onclick="delPDay('${p.id}','${r.d}')">حذف</button>`}</div>`).join('')||'<div class="mut" style="padding:8px 0">ما كاين حتى نهار</div>'}</div>
@@ -663,7 +663,7 @@ function dwpView(){
   <tr><td>الأجرة اليومية</td><td><b>${w?`${fmt(w)} د <span class="mut" style="font-size:13px">(${fmt(w*20)} ريال)</span>`:'<span style="color:var(--red)">ما محددة — دخلها</span>'}</b></td></tr>
   <tr><td>أيام الخدمة</td><td><b>${fmt(dd)}</b></td></tr>
   <tr><td>المستحق</td><td><b>${M(ow)}</b></td></tr>
-  <tr><td>المدفوع ليه</td><td><b class="neg">- ${M(pd)}</b></td></tr>
+  <tr><td>المدفوع ليه</td><td><b class="${pd>0?'neg':'mut'}">${pd>0?'− ':''}${M(pd)}</b></td></tr>
   <tr class="tot"><td>الباقي</td><td class="big ${rest<0?'neg':'pos'}">${fmt(rest)} د<div class="mut" style="font-size:14px;font-weight:400">${fmt(rest*20)} ريال</div></td></tr></table></div>
   <div class="card"><div class="row"><b>أيام الخدمة</b><span class="mut">${ds.length?ds.length+' نهار':'ما كاين'}</span></div>
   ${ds.map(k=>`<div class="li"><div><b>${dmy(k)}</b><div class="mut">${fmt(dRateOn(p.id,k)||0)} د (${fmt((dRateOn(p.id,k)||0)*20)} ريال)</div></div><button class="btn alt" onclick="setDDay('${p.id}','${k}',false)">حذف</button></div>`).join('')||'<div class="mut" style="padding:8px 0">ما كاين حتى نهار</div>'}</div>
