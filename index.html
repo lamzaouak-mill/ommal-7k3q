@@ -77,6 +77,9 @@ const M=d=>`${fmt(d)} د (${fmt(d*20)} ريال)`;
 const KEY='mill_workers_v1';
 const MONTHS=['يناير','فبراير','مارس','أبريل','ماي','يونيو','يوليوز','غشت','شتنبر','أكتوبر','نونبر','دجنبر'];
 const DAYS=['إث','ثل','أر','خم','جم','سب','أح'];
+const SKEY='mill_sync_v1';
+let SY=(function(){try{return JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){return{}}})();
+function saveSY(){try{localStorage.setItem(SKEY,JSON.stringify(SY))}catch(e){}}
 let S=load();(function(){let ch=0;S.press.forEach(p=>{if(!(p.price>0)&&p.kg>0&&S.rate>0){p.price=calcPrice(p.kg,S.rate);ch=1}});if(ch)save()})();let view='workers';let wid=null;let ym=ymNow();let sync=0;
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.workers){s.cust=s.cust||[];s.press=s.press||[];s.rate=s.rate||0;s.seq=s.seq||0;s.pick=s.pick||[];s.pdays=s.pdays||{};s.ppays=s.ppays||[];s.pcrate=s.pcrate||35;s.pteams=s.pteams||[];s.papprox=s.papprox||{};s.pdayw=s.pdayw||0;s.pwd=s.pwd||{};return s}}catch(e){}return{workers:[],marks:{},adv:[],pin:'',cust:[],press:[],rate:0,seq:0,pick:[],pdays:{},ppays:[],pcrate:35,pdayw:0,pteams:[],papprox:{},pwd:{}}}
 let syncing=false;
@@ -732,9 +735,6 @@ const PRE_SOLO=[];
 
 /*SYNC*/
 const FB={apiKey:'AIzaSyAUtqrxtywP3MArVb9CgQ_z9dz7vDQ2-qk',db:'https://masara-lamzaouak-default-rtdb.europe-west1.firebasedatabase.app',projectId:'masara-lamzaouak'};
-const SKEY='mill_sync_v1';
-let SY=(function(){try{return JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){return{}}})();
-function saveSY(){try{localStorage.setItem(SKEY,JSON.stringify(SY))}catch(e){}}
 function synced(){return !!(SY&&SY.idToken&&SY.uid)}
 function syncMsg(c){c=String(c||'');
   if(c.indexOf('EMAIL_NOT_FOUND')>=0)return'الإيميل ما كاينش فهاد الحساب';
@@ -772,7 +772,7 @@ async function cloudPut(doc,etag){const t=await fbTok();
   if(!r.ok)throw new Error('put'+r.status);
   return{etag:r.headers.get('ETag'),doc:doc}}
 let pushT=null;
-function markDirty(){if(!synced())return;SY.dirty=true;SY.status='pending';saveSY();syncDotUpdate();
+function markDirty(){if(!SY||!SY.idToken||!SY.uid)return;SY.dirty=true;SY.status='pending';saveSY();syncDotUpdate();
   clearTimeout(pushT);pushT=setTimeout(()=>{syncPush()},2500)}
 function hasLocalData(){return !!(S.pick&&S.pick.length)||!!(S.workers&&S.workers.length)||!!(S.cust&&S.cust.length)||!!(S.press&&S.press.length)}
 function conflictBanner(){
