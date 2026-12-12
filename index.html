@@ -460,17 +460,26 @@ function harvView(){
 function pickView(){
   const p=PK(hpk);if(!p)return harvView();
   const t=teamOf(p.id),cr=pCrates(p.id),te=pTeamEarn(p.id),e=pEarn(p),paid=pPaid(p.id),o=e-paid;
-  const ds=Object.keys(S.pdays).filter(k=>+S.pdays[k][p.id]>0).sort().reverse().slice(0,30);
+  const n=t?(t.mem||[]).length:0;
+  const rows=[];
+  Object.keys(S.pdays||{}).forEach(k=>{const dk=S.pdays[k]||{};
+    const v=+dk[p.id]||0;
+    if(v>0)rows.push({d:k,cr:v,am:v*(p.rate||0),team:false});
+    if(t){const tv=+dk['T'+t.id]||0;if(tv>0)rows.push({d:k,cr:tv,am:n?tv*(t.rate||0)/n:0,team:true})}});
+  rows.sort((a,b)=>a.d<b.d?1:-1);
+  const totCr=rows.reduce((s,r)=>s+r.cr,0),totAm=rows.reduce((s,r)=>s+r.am,0);
   const pays=S.ppays.filter(x=>x.pid===p.id).sort((a,b)=>a.date<b.date?1:-1);
   return `<div class="card"><div class="row"><b style="font-size:20px">${esc(p.name)}</b><button class="btn alt" onclick="editPick('${p.id}')">تعديل</button></div>${p.tag?`<div class="mut" style="font-size:13px;margin-top:2px">🏷️ ${esc(p.tag)}</div>`:''}
   <table class="sum" style="margin-top:8px">
-  ${t?`<tr><td>الفريق</td><td><b onclick="goT('${t.id}')">👥 ${esc(t.name)} ‹</b></td></tr><tr><td>حصتو من الفريق</td><td><b>${M(te)}</b></td></tr>`:''}
-  ${(!t||cr>0)?`<tr><td>${ptype(p)==='c'?'صناديق لوحدو':'أيام لوحدو'}</td><td><b>${fmt(cr)}</b></td></tr><tr><td>${ptype(p)==='c'?'ثمن الصندوق':'الأجرة اليومية'}</td><td><b>${fmt(p.rate||0)} د <span class="mut" style="font-size:13px">(${fmt((p.rate||0)*20)} ريال)</span></b></td></tr>`:''}
-  <tr><td>المستحق</td><td><b>${M(e)}</b></td></tr>
+  <tr><td>${ptype(p)==='c'?'ثمن الصندوق':'الأجرة اليومية'}</td><td><b>${fmt(p.rate||0)} د <span class="mut" style="font-size:13px">(${fmt((p.rate||0)*20)} ريال)</span></b></td></tr>
+  ${t?`<tr><td>الفريق</td><td><b onclick="goT('${t.id}')">👥 ${esc(t.name)} ‹</b></td></tr>`:''}
+  <tr><td>مجموع الصناديق</td><td><b style="font-size:20px">${fmt(totCr)}</b>${t?`<div class="mut" style="font-size:12px">لوحدو ${fmt(cr)} · مع الفريق ${fmt(tCrates(t.id))}</div>`:''}</td></tr>
+  <tr><td>عدد الأيام</td><td><b>${rows.length}</b></td></tr>
+  <tr><td>المستحق</td><td><b>${M(totAm)}</b>${t?`<div class="mut" style="font-size:12px">منهم حصتو من الفريق ${M(te)}</div>`:''}</td></tr>
   <tr><td>المدفوع ليه</td><td><b class="neg">- ${M(paid)}</b></td></tr>
   <tr class="tot"><td>الباقي</td><td class="big ${o<0?'neg':'pos'}">${fmt(o)} د<div class="mut" style="font-size:14px;font-weight:400">${fmt(o*20)} ريال</div></td></tr></table></div>
-  ${ds.length?`<div class="card"><div class="row"><b>أيامو لوحدو</b><span class="mut">${ds.length} نهار</span></div>
-  ${ds.map(k=>`<div class="li"><div><b>${fmt(+S.pdays[k][p.id])} ${pUnit(p)}</b><div class="mut">${dmy(k)}</div></div><button class="btn alt" onclick="delPDay('${p.id}','${k}')">حذف</button></div>`).join('')}</div>`:''}
+  <div class="card"><div class="row"><b>الأيام</b><span class="mut">${rows.length?fmt(totCr)+' صندوق · '+fmt(totAm)+' د':'ما كاين'}</span></div>
+  ${rows.map(r=>`<div class="li"><div><b>${fmt(r.cr)} صندوق</b> <span class="mut">· ${fmt(r.am)} د (${fmt(r.am*20)} ريال)</span><div class="mut">${dmy(r.d)}${r.team?' · حصة من فريق '+esc(t.name):''}</div></div>${r.team?'':`<button class="btn alt" onclick="delPDay('${p.id}','${r.d}')">حذف</button>`}</div>`).join('')||'<div class="mut" style="padding:8px 0">ما كاين حتى نهار</div>'}</div>
   <div class="card"><div class="row"><b>المدفوعات</b><button class="btn" onclick="addPPay('${p.id}')">+ دفع</button></div>
   ${pays.map(x=>`<div class="li"><div><b>${fmt(x.amt)} د</b><div class="mut">${dmy(x.date)}${x.note?' · '+esc(x.note):''}</div></div><button class="btn alt" onclick="delPPay('${x.id}')">حذف</button></div>`).join('')||'<div class="mut" style="padding:8px 0">ما كاين حتى دفع</div>'}</div>
   <button class="btn wide" onclick="sharePick('${p.id}')">إرسال بالواتساب</button>`;
