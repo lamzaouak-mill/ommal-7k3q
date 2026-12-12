@@ -79,7 +79,8 @@ const MONTHS=['يناير','فبراير','مارس','أبريل','ماي','يو
 const DAYS=['إث','ثل','أر','خم','جم','سب','أح'];
 let S=load();(function(){let ch=0;S.press.forEach(p=>{if(!(p.price>0)&&p.kg>0&&S.rate>0){p.price=calcPrice(p.kg,S.rate);ch=1}});if(ch)save()})();let view='workers';let wid=null;let ym=ymNow();let sync=0;
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.workers){s.cust=s.cust||[];s.press=s.press||[];s.rate=s.rate||0;s.seq=s.seq||0;s.pick=s.pick||[];s.pdays=s.pdays||{};s.ppays=s.ppays||[];s.pcrate=s.pcrate||35;s.pteams=s.pteams||[];s.papprox=s.papprox||{};s.pdayw=s.pdayw||0;s.pwd=s.pwd||{};return s}}catch(e){}return{workers:[],marks:{},adv:[],pin:'',cust:[],press:[],rate:0,seq:0,pick:[],pdays:{},ppays:[],pcrate:35,pdayw:0,pteams:[],papprox:{},pwd:{}}}
-function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+let syncing=false;
+function save(){localStorage.setItem(KEY,JSON.stringify(S));if(!syncing)markDirty()}
 function ymNow(){const d=new Date();return[d.getFullYear(),d.getMonth()]}
 const pad=n=>String(n).padStart(2,'0');
 const dk=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
@@ -112,9 +113,10 @@ function render(){
   else if(view==='settings')body=settingsView();
   else{view='workers';body=workersView()}
   const tab=(v,i,t)=>`<button class="${(view===v||(v==='workers'&&view==='worker')||(v==='custs'&&(view==='cust'||view==='summary'||view==='board'))||(v==='harv'&&(view==='harv'||view==='hpick'||view==='hsum'||view==='hteam'))||(v==='dwork'&&(view==='dwork'||view==='dwp')))?'on':''}" onclick="go('${v}')"><span>${i}</span>${t}</button>`;
-  a.innerHTML=`<header>${back}${back?'':'<img src="logo.png" alt="">'}<h1>${title}<small>معصرة لمزوق العصرية للزيتون</small></h1></header><main>${body}</main>
+  a.innerHTML=`<header>${back}${back?'':'<img src="logo.png" alt="">'}<h1>${title}<small>معصرة لمزوق العصرية للزيتون</small></h1>${syncDot()}</header><main>${SY.conflict?conflictBanner():''}${body}</main>
   ${view==='workers'?'<button class="fab" onclick="editWorker()" aria-label="إضافة عامل">+</button>':''}${view==='custs'?'<button class="fab" onclick="editCust()" aria-label="إضافة زبون">+</button>':''}${view==='harv'?'<button class="fab" onclick="editPick()" aria-label="إضافة جامع">+</button>':''}${view==='dwork'?'<button class="fab" onclick="newDayWorker()" aria-label="إضافة خدام بالنهار">+</button>':''}
   <nav>${tab('workers','👷','العمال')}${tab('harv','🧺','الجني')}${tab('dwork','☀️','بالنهار')}${tab('custs','🫒','الزبناء')}${tab('month','📊','الشهر')}${tab('settings','⚙️','الإعدادات')}</nav><div class="foot">معصرة لمزوق العصرية للزيتون</div>`;
+  bindSyncCard();
 }
 function go(v,id){view=v;if(id)wid=id;render();scrollTo(0,0)}
 function workersView(){
@@ -681,7 +683,7 @@ function shareDW(pid){
 /*ENDDAYWORK*/
 /*ENDHARV*/
 
-function settingsView(){return`<div class="card"><b>نسخة احتياطية</b><p class="mut">المعلومات كاينة غير فتلفونك. دير نسخة من وقت لوقت وصيفطها لراسك فالواتساب. إلى مسحتي المتصفح ولا بدلتي التيليفون غادي تحتاج هاد النسخة.</p>
+function settingsView(){return`${syncCard()}<div class="card"><b>نسخة احتياطية</b><p class="mut">المعلومات كاينة غير فتلفونك. دير نسخة من وقت لوقت وصيفطها لراسك فالواتساب. إلى مسحتي المتصفح ولا بدلتي التيليفون غادي تحتاج هاد النسخة.</p>
   <button class="btn wide" onclick="backup()">حفظ / إرسال نسخة احتياطية</button><div style="height:8px"></div>
   <label class="btn alt wide" style="display:block;text-align:center;padding:12px">استرجاع من نسخة<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this)"></label></div>
   <div class="card"><b>ثمن العصر</b><p class="mut">ثمن القنطار (100 كلغ) باش يتحسب أوتوماتيك فالفاتورة. تقدر تبدلو فكل عملية.</p><input id="rt" type="text" inputmode="decimal" autocomplete="off" placeholder="درهم للقنطار" value="${S.rate||''}" onchange="S.rate=toNum(this.value)||0;S.press.forEach(p=>{if(!(p.price>0)&&p.kg>0&&S.rate>0)p.price=calcPrice(p.kg,S.rate)});save();toast('تحفظ الثمن')"></div>
@@ -727,5 +729,140 @@ const PRE_SOLO=[];
     if(o.tag&&!p.tag)p.tag=o.tag;
     o.days.forEach(D=>{if(!(S.pdays[D.d]&&S.pdays[D.d][p.id])){S.pdays[D.d]=S.pdays[D.d]||{};S.pdays[D.d][p.id]=D.n}})});
   S.pseed=PRE_VER;save()})();
-render();if(S.pin)lockScreen();
+
+/*SYNC*/
+const FB={apiKey:'AIzaSyAUtqrxtywP3MArVb9CgQ_z9dz7vDQ2-qk',db:'https://masara-lamzaouak-default-rtdb.europe-west1.firebasedatabase.app',projectId:'masara-lamzaouak'};
+const SKEY='mill_sync_v1';
+let SY=(function(){try{return JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){return{}}})();
+function saveSY(){try{localStorage.setItem(SKEY,JSON.stringify(SY))}catch(e){}}
+function synced(){return !!(SY&&SY.idToken&&SY.uid)}
+function syncMsg(c){c=String(c||'');
+  if(c.indexOf('EMAIL_NOT_FOUND')>=0)return'الإيميل ما كاينش فهاد الحساب';
+  if(c.indexOf('INVALID_LOGIN_CREDENTIALS')>=0||c.indexOf('INVALID_PASSWORD')>=0||c.indexOf('INVALID_EMAIL')>=0)return'الإيميل ولا كلمة السر غالطة';
+  if(c.indexOf('TOO_MANY_ATTEMPTS')>=0)return'محاولات كثيرة، تسنى شوية ومن بعد عاود';
+  if(c.indexOf('USER_DISABLED')>=0)return'هاد الحساب موقوف';
+  if(c.indexOf('NETWORK')>=0||c.indexOf('Failed to fetch')>=0)return'ما كاينش الشبكة';
+  return'ما قدرناش ندخلو، عاود من بعد'+(c?' ('+c+')':'')}
+async function fbSignIn(email,pass){
+  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email,password:pass,returnSecureToken:true})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(syncMsg(j&&j.error&&j.error.message));
+  SY={email:j.email,idToken:j.idToken,refreshToken:j.refreshToken,uid:j.localId,exp:Date.now()+(+j.expiresIn||3600)*1000,
+      lastRev:0,etag:null,lastSyncAt:0,dirty:false,status:'synced',dev:SY.dev||uid()};
+  saveSY();return j}
+async function fbRefresh(){
+  if(!SY.refreshToken)throw new Error('session');
+  const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(SY.refreshToken)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.id_token)throw new Error('session');
+  SY.idToken=j.id_token;SY.refreshToken=j.refresh_token||SY.refreshToken;SY.exp=Date.now()+(+j.expires_in||3600)*1000;saveSY()}
+async function fbTok(){if(!SY.idToken)throw new Error('session');if(Date.now()>SY.exp-90000)await fbRefresh();return SY.idToken}
+function cloudUrl(){return FB.db+'/users/'+SY.uid+'/app.json'}
+async function cloudGet(){const t=await fbTok();
+  const r=await fetch(cloudUrl()+'?auth='+encodeURIComponent(t));
+  if(r.status===401||r.status===403)throw new Error('auth');
+  if(!r.ok)throw new Error('get'+r.status);
+  return {etag:r.headers.get('ETag'),doc:await r.json()}}
+async function cloudPut(doc,etag){const t=await fbTok();
+  const h={'Content-Type':'application/json','X-Firebase-ETag':'true'};
+  if(etag)h['if-match']=etag;
+  const r=await fetch(cloudUrl()+'?auth='+encodeURIComponent(t),{method:'PUT',headers:h,body:JSON.stringify(doc)});
+  if(r.status===412)return{conflict:true};
+  if(r.status===401||r.status===403)throw new Error('auth');
+  if(!r.ok)throw new Error('put'+r.status);
+  return{etag:r.headers.get('ETag'),doc:doc}}
+let pushT=null;
+function markDirty(){if(!synced())return;SY.dirty=true;SY.status='pending';saveSY();syncDotUpdate();
+  clearTimeout(pushT);pushT=setTimeout(()=>{syncPush()},2500)}
+function hasLocalData(){return !!(S.pick&&S.pick.length)||!!(S.workers&&S.workers.length)||!!(S.cust&&S.cust.length)||!!(S.press&&S.press.length)}
+function conflictBanner(){
+  const c=SY.conflict&&SY.conflict.doc;
+  const cN=c&&c.data?(c.data.pick||[]).length:0, lN=(S.pick||[]).length;
+  const cAt=c&&c.at?new Date(c.at).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+  return `<div class="card" style="border:2px solid var(--red)"><b style="color:var(--red)">⚠️ كاين جوج نسخ مختالفين</b>
+  <div class="mut" style="font-size:14px;margin:6px 0">التليفون: ${lN} جامع · السحابة: ${cN} جامع (${cAt}). ما بدلنا حتى شي حاجة. ختار شنو تخلي:</div>
+  <div class="btns"><button class="btn" onclick="resolveConflict('local')">خلي اللي فالتليفون</button><button class="btn alt" onclick="resolveConflict('cloud')">خلي اللي فالسحابة</button></div>
+  <button class="btn alt wide" style="margin-top:8px" onclick="resolveConflict('download')">حمّل النسخة اللي فالسحابة كملف</button></div>`}
+function resolveConflict(how){
+  const c=SY.conflict&&SY.conflict.doc;if(!c){SY.conflict=null;saveSY();render();return}
+  if(how==='download'){
+    const blob=new Blob([JSON.stringify(c.data||{})],{type:'application/json'});
+    const f=new File([blob],'cloud-backup-'+new Date().toISOString().slice(0,10)+'.json',{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click();toast('تحمل الملف');return}
+  if(how==='cloud'){
+    syncing=true;S=Object.assign({workers:[],marks:{},adv:[],pin:S.pin,cust:[],press:[],rate:0,seq:0,pick:[],pdays:{},ppays:[],pcrate:35,pdayw:0,pteams:[],papprox:{},pwd:{}},c.data||{});save();syncing=false;
+    SY.lastRev=c.rev||0;SY.etag=SY.conflict.etag;SY.dirty=false;SY.conflict=null;SY.lastSyncAt=Date.now();SY.status='synced';saveSY();render();toast('خدينا النسخة ديال السحابة');return}
+  // keep local: overwrite the cloud with what is on the phone
+  SY.lastRev=c.rev||0;SY.etag=SY.conflict.etag;SY.dirty=true;SY.conflict=null;saveSY();syncPush()}
+async function syncPush(){
+  if(!synced())return;
+  if(!SY.dirty)return;
+  try{
+    let etag=SY.etag;
+    if(!etag){const g=await cloudGet();etag=g.etag;
+      if(g.doc&&(g.doc.rev||0)>(SY.lastRev||0)){SY.conflict={doc:g.doc,etag:g.etag};saveSY();render();return}}
+    const doc={rev:(SY.lastRev||0)+1,at:new Date().toISOString(),dev:SY.dev||'',data:S};
+    const res=await cloudPut(doc,etag);
+    if(res.conflict){const g=await cloudGet();SY.conflict={doc:g.doc,etag:g.etag};saveSY();render();return}
+    SY.etag=res.etag;SY.lastRev=doc.rev;SY.dirty=false;SY.status='synced';SY.lastSyncAt=Date.now();SY.err='';saveSY();syncDotUpdate();
+  }catch(e){SY.status=(e.message==='auth')?'auth':'offline';SY.err=e.message;saveSY();syncDotUpdate()}}
+async function syncPull(){
+  if(!synced())return;
+  try{
+    const g=await cloudGet();
+    if(!g.doc){SY.etag=g.etag||null;SY.lastSyncAt=Date.now();SY.status='synced';saveSY();syncDotUpdate();
+      if(hasLocalData()&&!SY.askedUpload){SY.askedUpload=1;saveSY();askUpload()}return}
+    if((g.doc.rev||0)>(SY.lastRev||0)){
+      if(!SY.dirty&&!SY.conflict){
+        syncing=true;
+        S=Object.assign({workers:[],marks:{},adv:[],pin:S.pin,cust:[],press:[],rate:0,seq:0,pick:[],pdays:{},ppays:[],pcrate:35,pdayw:0,pteams:[],papprox:{},pwd:{}},g.doc.data||{});
+        save();syncing=false;
+        SY.lastRev=g.doc.rev;SY.etag=g.etag;SY.lastSyncAt=Date.now();SY.status='synced';saveSY();render();toast('تحدّث من السحابة');return}
+      SY.conflict={doc:g.doc,etag:g.etag};saveSY();render();return}
+    SY.etag=g.etag;SY.lastSyncAt=Date.now();SY.status='synced';saveSY();syncDotUpdate();
+  }catch(e){SY.status=(e.message==='auth')?'auth':'offline';saveSY();syncDotUpdate()}}
+function askUpload(){
+  if(confirm('كاينة بيانات فالتليفون. نطلعوها للسحابة باش تكون فكل بلاصة؟')){SY.dirty=true;saveSY();syncPush()}
+  else{SY.askedUpload=2;saveSY()}}
+function syncDot(){return `<span id="syncdot" title="المزامنة" style="width:10px;height:10px;border-radius:50%;display:inline-block;margin:0 8px;background:${synced()?(SY.status==='synced'?'#5ac37a':SY.status==='pending'?'#e0b64a':'#b3261e'):'#8a8a80'}"></span>`}
+function syncDotUpdate(){const d=document.getElementById('syncdot');if(!d)return;
+  d.style.background=synced()?(SY.status==='synced'?'#5ac37a':SY.status==='pending'?'#e0b64a':'#b3261e'):'#8a8a80'}
+function syncLabel(){
+  if(!synced())return'ماشي متزامن';
+  if(SY.status==='pending')return'كاين تغييرات ما تصيفطوش بعد';
+  if(SY.status==='offline')return'ما كاينش الشبكة — غادي يتزامن من بعد';
+  if(SY.status==='auth')return'خاصك تدخل من جديد';
+  return'متزامن'}
+function syncCard(){
+  if(!synced())return `<div class="card"><b>☁️ المزامنة (اختياري)</b>
+  <p class="mut">دخل بالإيميل وكلمة السر باش تكون نفس البيانات فالتليفون وفالمتصفح. التطبيق كيخدم بلاها عادي.</p>
+  <label>الإيميل</label><input id="sy-e" type="email" autocomplete="username" inputmode="email">
+  <label>كلمة السر</label><input id="sy-p" type="password" autocomplete="current-password">
+  <button class="btn wide" id="sy-go" style="margin-top:10px">دخول / تسجيل الدخول</button>
+  <div class="mut" id="sy-m" style="margin-top:8px"></div></div>`;
+  const at=SY.lastSyncAt?new Date(SY.lastSyncAt).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+  return `<div class="card"><b>☁️ المزامنة</b>
+  <table class="sum" style="margin-top:6px"><tr><td>الحساب</td><td><b dir="ltr">${esc(SY.email||'')}</b></td></tr>
+  <tr><td>الحالة</td><td><b>${syncLabel()}</b></td></tr>
+  <tr><td>آخر تزامن</td><td><b>${at}</b></td></tr></table>
+  <div class="btns" style="margin-top:8px"><button class="btn alt" onclick="syncNow()">زامن دابا</button><button class="btn alt" onclick="signOut()">خروج</button></div></div>`}
+async function syncNow(){if(!synced())return;await syncPush();await syncPull();render()}
+function signOut(){if(!confirm('تحيد الدخول من هاد التليفون؟ البيانات كتبقى فالتليفون.'))return;
+  SY={dev:SY.dev||uid()};saveSY();render()}
+function bindSyncCard(){
+  const e=document.getElementById('sy-e'),p=document.getElementById('sy-p'),b=document.getElementById('sy-go'),m=document.getElementById('sy-m');
+  if(!b)return;
+  b.onclick=async()=>{const em=(e.value||'').trim(),pw=p.value||'';
+    if(!em||!pw){m.textContent='دخل الإيميل وكلمة السر';return}
+    b.disabled=true;m.textContent='كنشوفو...';
+    try{await fbSignIn(em,pw);p.value='';m.textContent='';
+      toast('دخلت');render();
+      await syncPull();
+      if(!SY.dirty&&!SY.conflict)syncPush();
+    }catch(err){m.textContent=err.message}
+    finally{b.disabled=false}}}
+setInterval(()=>{if(synced()&&!SY.conflict){syncPush();syncPull()}},60000);
+window.addEventListener('online',()=>{if(synced()){syncPush();syncPull()}});
+/*ENDSYNC*/
+render();if(S.pin)lockScreen();setTimeout(()=>{if(synced()){syncPull()}},900);setTimeout(bindSyncCard,50);
 </script></body></html>
